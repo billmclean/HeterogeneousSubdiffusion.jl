@@ -6,6 +6,7 @@ import JLD2: @save
 dim = 1
 N = 21
 L = 1.0
+
 walkers_per_thread = 125_000
 snapshot = [0.1, 1.0, 10.0]
 lat = RW.Lattice([N], [L])
@@ -18,7 +19,7 @@ b(x) = (Δx^2 / (2 * dim * κₚ(x)))^(1/α(x))
 α_lat = α.(lat.point)[:]
 κₚ_lat = κₚ.(lat.point)[:]
 b_lat = b.(lat.point)[:]
-start = zeros(Int64, N)
+start = zeros(Int64, walkers_per_thread)
 middle = (N + 1) ÷ 2
 start = fill(middle, walkers_per_thread)
 tally = RW.parallel_walk(walkers_per_thread, start, α_lat, b_lat,
@@ -39,5 +40,5 @@ t = snapshot
 J, P = FEM1D.compute_solution(t, x, α.(x_mid), κₚ.(x_mid), P₀, NQ)
 
 point = lat.point
-@save "results.jld2" point density x x_mid P t
+@save "figure2_results.jld2" point density x x_mid P t
 
