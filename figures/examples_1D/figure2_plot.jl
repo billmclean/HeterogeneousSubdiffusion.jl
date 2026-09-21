@@ -1,0 +1,12 @@
+using JLD2
+
+include("compare_1D_solutions.jl")
+
+@load "figure2_results.jld2" point density x x_mid P t J
+
+N = length(point)
+fmt_density = ["o", "+", "x"]
+fmt_PJ = ["-", "-", "-"]
+compare_1D_solutions(N, vec(point), density, fmt_density, 
+                      x, P, J, fmt_PJ, t, 2)
+

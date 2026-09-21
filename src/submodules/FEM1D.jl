@@ -4,7 +4,7 @@ import ..OVecC64, ..AVecC64, ..VecF64, ..AVecF64, ..OVecF64,
        ..TridiagC64, ..OMatC64
 import LinearAlgebra: lu!, ldiv!
 
-function quadrature_rule!(z::OVecC64, w::OVecC64, t::Float64)
+function contour_quadrature_rule!(z::OVecC64, w::OVecC64, t::Float64)
     NQ = lastindex(z)
     δ = 1.17210423
     Δξ = 1.08179214 / NQ
@@ -87,7 +87,7 @@ function compute_solution(t::VecF64, x::OVecF64, α::VecF64, κ::VecF64,
     A = TridiagC64(zeros(ComplexF64, Nₓ-2), zeros(ComplexF64, Nₓ-1),
                    zeros(ComplexF64, Nₓ-2))
     for m in eachindex(t)
-        quadrature_rule!(z, w, t[m])
+        contour_quadrature_rule!(z, w, t[m])
         for n = 0:NQ
             ĵₙ = view(ĵ, 1:Nₓ-1, n)
             p̂ₙ = view(p̂, 1:Nₓ, n)
