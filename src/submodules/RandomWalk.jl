@@ -103,26 +103,6 @@ function parallel_walk(initial_state::VecI64, α_lat::VecF64, b_lat::VecF64,
     return tally
 end
 
-function tally_to_density(tally::Matrix{VecI64}, nwalkers_per_thread::Int64, 
-                          lat::Lattice)
-    (; N, L, point) = lat
-    npoints = size(tally, 1)
-    nsnapshots = size(tally, 2)
-    cell_measure = prod(L ./ N)
-    density = zeros(size(tally))
-    std_err = zeros(size(tally))
-    scale_factor = 1 / (nwalkers_per_thread * cell_measure)
-    println("scale_factor = ", scale_factor)
-    this_tally = zeros(length(tally[1,1]))
-    for k = 1:npoints, m = 1:nsnapshots
-        this_tally .= tally[k,m]
-        density[k,m] = mean(this_tally)
-        std_err[k,m] = scale_factor * stdm(this_tally, density[k,m])
-        density[k,m] *= scale_factor
-    end
-    return density, std_err
-end
-
 function step_points(P::AMatF64, x::OVecF64, idx::VecI64)
     Nₓ = lastindex(x)
     x_step = zeros(3Nₓ-1)
@@ -159,6 +139,54 @@ function staircase_points(P::AMatF64, x::OVecF64, idx::VecI64)
     return x_stairs, P_stairs
 end
 
+function start_points(p₀::Function, nwalkers_per_thread::Int64, 
+                      lat::Lattice)
+    (; N, L, point) = lat
+    npoints = length(point)
+    cell_measure = prod(L ./ N)
+    density = p₀.(point)
+    ∫p₀ = cell_measure * sum(density[:])
+    scale_factor = nwalkers_per_thread * cell_measure / ∫p₀
+    start = Int64[]
+    i = 0
+    for k = 1:npoints
+        nwalkers_here = round(Int64, scale_factor * density[k])
+        for j = 1:nwalkers_here
+            i += 1
+            push!(start, k)
+        end
+    end
+    return start, ∫p₀
+end
+
+function expected_tally(tally::Matrix{VecI64})
+    npoints, nsnapshots = size(tally)
+    xtally = zeros(size(tally))
+    std_err = zeros(size(tally))
+    this_tally = zeros(length(tally[1,1]))
+    nwalkers_per_thread = 0
+    for k = 1:npoints, m = 1:nsnapshots
+        this_tally .= tally[k,m]
+        nwalkers_per_thread += sum(tally[k,m][1])
+        xtally[k,m] = mean(this_tally)
+        std_err[k,m] = stdm(this_tally, xtally[k,m])
+    end
+    return xtally, std_err, nwalkers_per_thread
+end
+
+function expected_density(tally::Matrix{VecI64}, lat::Lattice, ∫p₀)
+    (; N, L, point) = lat
+    npoints, nsnapshots = size(tally)
+    density, std_err, nwalkers_per_thread = expected_tally(tally)
+    cell_measure = prod(L ./ N)
+    scale_factor = ∫p₀ / (nwalkers_per_thread * cell_measure)
+    for k = 1:npoints, m = 1:nsnapshots
+        density[k,m] *= scale_factor
+        std_err[k,m] *= scale_factor 
+    end
+    return density, std_err, nwalkers_per_thread
+end
+
 function nearest_lattice_point(x₁::Float64, x₂::Float64, lat::Lattice)
     point = lat.point
     npoints = size(point,2)
@@ -172,6 +200,17 @@ function nearest_lattice_point(x₁::Float64, x₂::Float64, lat::Lattice)
         end
     end
     return nearest_point, least_dist
+end
+
+function L2_error(P::VecF64, p::VecF64, lat::Lattice)
+    (; N, L, point) = lat
+    npoints = length(point)
+    cell_measure = prod(L ./ N)
+    err = 0.0
+    for k = 1:npoints
+        err += (P[k] - p[k])^2 * cell_measure
+    end
+    return sqrt(err)
 end
 
 end # module

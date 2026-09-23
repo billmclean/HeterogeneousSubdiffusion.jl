@@ -100,4 +100,46 @@ function compute_solution(t::VecF64, x::OVecF64, α::VecF64, κ::VecF64,
     return j, p
 end
 
+function wobbly_grid(Nₓ::Int64, L::Float64, wobble::Float64)
+    x = OVecF64(undef, 0:Nₓ)
+    @assert 0 ≤ wobble < 1/4
+    x[0] = 0.0
+    x[Nₓ] = L
+    Δx = L / Nₓ
+    for r = 1:Nₓ-1
+        shift = wobble * 2 * (rand() - 1)
+        x[r] = (r + shift) * Δx
+    end
+    return x
+end
+
+function pcwise_constant_to_pcwise_linear_interp!(f_lin::OVecF64,
+                                                  f_const::AVecF64,
+                                                  x::OVecF64)
+    Nₓ = lastindex(x)
+    r = 1
+    hᵣ = x[r] - x[r-1]
+    hᵣ₊₁ = x[r+1] - x[r]
+    grad = 2 * (f_const[r+1] - f_const[r]) / (hᵣ₊₁ + hᵣ)
+    f_lin[0] = f_const[r] - grad * hᵣ/2
+    hᵣ₊₁ = hᵣ
+    for r = 1:Nₓ-1
+        hᵣ = hᵣ₊₁
+        hᵣ₊₁ = x[r+1] - x[r]
+        grad = 2 * (f_const[r+1] - f_const[r]) / (hᵣ₊₁ + hᵣ)
+        f_lin[r] = f_const[r] + grad * hᵣ/2
+    end
+    r = Nₓ
+    hᵣ = hᵣ₊₁
+    f_lin[Nₓ] = f_const[r] + grad * hᵣ / 2
+end
+
+function pcwise_constant_to_pcwise_linear_interp(f_const::AVecF64,
+                                                 x::OVecF64)
+    Nₓ = lastindex(x)
+    f_lin = OVecF64(zeros(Nₓ+1), 0:Nₓ)
+    pcwise_constant_to_pcwise_linear_interp!(f_lin, f_const, x)
+    return f_lin
+end
+
 end # module

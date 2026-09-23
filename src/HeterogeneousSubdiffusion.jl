@@ -36,6 +36,7 @@ function dimple(x::AVecF64, centre::AVecF64; minval=0.5,
     return (minval + r) / (1 + r)
 end
 
+include("submodules/MittagLeffler.jl")
 include("submodules/RandomWalk.jl")
 include("submodules/FEM1D.jl")
 include("submodules/FEM2D.jl")
