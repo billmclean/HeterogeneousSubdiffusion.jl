@@ -111,7 +111,7 @@ function assembled_matrix(z::ComplexF64, α::Function, κⱼ::Float64, κₚ::Fl
 end
 
 function compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
-                          assembled_matrix::Function, P₀::VecC64,
+                          assembled_matrix::Function, U₀::VecC64,
                           t::VecF64, NQ::Int64)
     Nₜ = length(t)
     A = assembled_matrix(complex(1.0,0.0), dh, ch,
@@ -126,14 +126,14 @@ function compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
     RHS_matrix = [spzeros(ndofs_flux, ndofs(dh))
                   spzeros(ndofs_density,ndofs_flux) D]
     RHS = zeros(ComplexF64, ndofs(dh))
-    mul!(RHS, RHS_matrix, P₀)
+    mul!(RHS, RHS_matrix, U₀)
     Uhat = zeros(ComplexF64, ndofs(dh))
     z = zeros(ComplexF64, 0:NQ)
     w = zeros(ComplexF64, 0:NQ)
     U = zeros(ndofs(dh), Nₜ)
     for m in eachindex(t)
         if abs(t[m]) < 1e-5
-            U[:,m] .= P₀
+            U[:,m] .= U₀
         else
             contour_quadrature_rule!(z, w, t[m])
             for n = 0:NQ
@@ -149,6 +149,15 @@ function compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
         end
     end
     return U, D
+end
+
+function compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
+                          assembled_matrix::Function, p₀::Function,
+                          t::VecF64, NQ::Int64)
+    U₀ = zeros(ComplexF64, ndofs(dh))
+    apply_analytical!(U₀, dh, :density, p₀)
+    compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
+                     assembled_matrix, U₀, t, NQ)
 end
 
 function cellid_to_density_dof(dh)

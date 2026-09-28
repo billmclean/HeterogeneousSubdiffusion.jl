@@ -32,7 +32,7 @@ end
 @assert all(start_tally .== multiplier)
 
 tally = RW.parallel_walk(start, α_lat, b_lat, snapshot, lat)
-density = RW.tally_to_density(tally, lat)
+density, std_err, nwalkers_per_thread = RW.expected_density(tally, lat)
 
 x = OVecF64(collect(range(0, L, N+1)), 0:N)
 h = x[1:N] - x[0:N-1]

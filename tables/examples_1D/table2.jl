@@ -3,14 +3,13 @@ import HeterogeneousSubdiffusion.MittagLeffler: MLQuad
 import SpecialFunctions: erfcx
 import OffsetArrays: OffsetVector
 using Printf
-using PythonPlot
+using JLD2
 
 const L = float(π)
 const T = 1.0
-#const α = 0.5
-const α = 1.0 
+const α = 0.5
+#const α = 1.0 
 const κₚ = 1.0
-wobble = 0.0
 
 if α == 1.0
     @printf("Classical diffusion\n")
@@ -29,51 +28,48 @@ else
 end
 p₀(x) = 1 + cos(x)
 
-if wobble == 0.0
-    @printf("Using uniform spatial grids\n")
-else
-    @printf("Using non-uniform spatial grids with wobble = %g\n", wobble)
-end
-
-@printf("\nConvergence as h -> 0\n")
 @printf("\n\n%4s  %10s  %10s  %6s  %8s  %8s\n\n", 
-        "Nₓ", "N_w", "P", "rate", "std_err", "seconds")
-Nₓ_vals = [10, 20, 40, 80]
-nrows = length(Nₓ_vals)
+        "Nₓ", "N_w", "P error", "rate", "std err", "seconds")
+#Nₓ_vals = [10, 20, 40, 80]
+nrows = 7
+Nₓ_vals = fill(40, nrows)
+N_w_ratio = 4
+N_w_vals = [ 10_000 * N_w_ratio^j for j = 0:nrows-1 ]
 err_P = zeros(nrows)
-N_w = nwalkers_per_thread = 500
 snapshot = [1.0]
 for row in eachindex(Nₓ_vals)
 #row = 4
     local Nₓ, lat, α_lat, Δx, b, b_lat, start, tally
-    local P, std_err, ∫p₀, N_w, ratio_P, xx, start, elapsed
+    local P, std_err, ∫p₀, N_w, N_w_, ratio_P, xx, start, elapsed
     global nwalkers_per_thread
     Nₓ = Nₓ_vals[row]
+    N_w = N_w_vals[row]
     lat = RW.Lattice([Nₓ], [L])
     α_lat = fill(α, Nₓ)
     Δx = L / Nₓ
     b = (Δx^2 / (2κₚ))^(1/α)
     b_lat = fill(b, Nₓ)
     start = time()
-    initial_state, ∫p₀ = RW.start_points(p₀, nwalkers_per_thread, lat)
+    initial_state, ∫p₀ = RW.start_points(p₀, N_w, lat)
     tally = RW.parallel_walk(initial_state, α_lat, b_lat, snapshot, lat)
-    P, std_err, N_w = RW.expected_density(tally, lat, ∫p₀)
+    P, std_err, N_w_ = RW.expected_density(tally, lat, ∫p₀)
+#    if N_w ≠ N_w_
+#        error("N_w = $N_w but N_w_ = $N_w_")
+#    end
     elapsed = time() - start
     err_P[row] = RW.L2_error(P[:], p.(lat.point[:], snapshot[1]), lat)
     if row == 1
-        @printf("%4d& %10d& %10.2e& %6s  %8s  %8.4f\\\\\n", 
-                Nₓ, N_w, err_P[row], "", "", elapsed)
+        @printf("%4d& %10d& %10.2e& %6s& %8.4f& %8.2f\\\\\n", 
+                Nₓ, N_w_, err_P[row], "", maximum(std_err), elapsed)
     else
-        ratio_P = log2(err_P[row-1] / err_P[row])
-        @printf("%4d& %10d& %10.2e& %6.3f  %8.5f  %8.4f\\\\\n", 
-                Nₓ, N_w, err_P[row], ratio_P, maximum(std_err), elapsed)
+        ratio_P = err_P[row-1] / err_P[row]
+        @printf("%4d& %10d& %10.2e& %6.3f& %8.4f& %8.2f\\\\\n", 
+                Nₓ, N_w_, err_P[row], ratio_P, maximum(std_err), elapsed)
     end
-    figure(row)
     xx = range(0, L, 201)
-    plot(lat.point[:], P[:], "o", xx, p.(xx, 1.0))
-    grid(true)
-    savefig("soln$row.pdf")
-    nwalkers_per_thread *= 16
+    yy = p.(xx, snapshot[1])
+    point = lat.point
+    @save "output/table2_plot_$row.jld2" xx yy point P
 end
 #
 

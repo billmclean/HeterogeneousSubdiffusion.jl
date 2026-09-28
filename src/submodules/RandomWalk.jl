@@ -142,10 +142,10 @@ end
 function start_points(p₀::Function, nwalkers_per_thread::Int64, 
                       lat::Lattice)
     (; N, L, point) = lat
-    npoints = length(point)
+    npoints = size(point, 2)
     cell_measure = prod(L ./ N)
-    density = p₀.(point)
-    ∫p₀ = cell_measure * sum(density[:])
+    density = [ p₀(point[:,k]) for k = 1:npoints ] 
+    ∫p₀ = cell_measure * sum(density)
     scale_factor = nwalkers_per_thread * cell_measure / ∫p₀
     start = Int64[]
     i = 0
@@ -163,23 +163,24 @@ function expected_tally(tally::Matrix{VecI64})
     npoints, nsnapshots = size(tally)
     xtally = zeros(size(tally))
     std_err = zeros(size(tally))
-    this_tally = zeros(length(tally[1,1]))
-    nwalkers_per_thread = 0
+    nt = length(tally[1,1])
+    this_tally = zeros(nt)
+    nwalkers_per_thread = zeros(Int64, nsnapshots)
     for k = 1:npoints, m = 1:nsnapshots
         this_tally .= tally[k,m]
-        nwalkers_per_thread += sum(tally[k,m][1])
+        nwalkers_per_thread[m] += tally[k,m][1]
         xtally[k,m] = mean(this_tally)
         std_err[k,m] = stdm(this_tally, xtally[k,m])
     end
     return xtally, std_err, nwalkers_per_thread
 end
 
-function expected_density(tally::Matrix{VecI64}, lat::Lattice, ∫p₀)
+function expected_density(tally::Matrix{VecI64}, lat::Lattice; ∫p₀=1.0)
     (; N, L, point) = lat
     npoints, nsnapshots = size(tally)
     density, std_err, nwalkers_per_thread = expected_tally(tally)
     cell_measure = prod(L ./ N)
-    scale_factor = ∫p₀ / (nwalkers_per_thread * cell_measure)
+    scale_factor = ∫p₀ / (nwalkers_per_thread[1] * cell_measure)
     for k = 1:npoints, m = 1:nsnapshots
         density[k,m] *= scale_factor
         std_err[k,m] *= scale_factor 

@@ -7,7 +7,7 @@ dim = 1
 N = 15
 L = 1.0
 
-walkers_per_thread = 125_000
+walkers_per_thread = 1_000_000
 snapshot = [0.1, 1.0, 10.0]
 lat = RW.Lattice([N], [L])
 
@@ -23,7 +23,7 @@ start = zeros(Int64, walkers_per_thread)
 middle = (N + 1) ÷ 2
 fill!(start, middle)
 tally = RW.parallel_walk(start, α_lat, b_lat, snapshot, lat)
-density = RW.tally_to_density(tally, lat)
+density, std_err, nwalkers_per_thread = RW.expected_density(tally, lat)
 
 k = 0
 N_FEM = (2k+1) * N
