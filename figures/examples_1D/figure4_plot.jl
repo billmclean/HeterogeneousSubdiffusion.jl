@@ -2,21 +2,11 @@ using JLD2
 
 include("compare_1D_solutions.jl")
 
-@load "figure4_results.jld2" point density x x_mid P t J centre minval width
+@load "figure4_results.jld2" point density x x_mid P t J
 
 N = length(point)
 fmt_density = ["o", "+", "x"]
 fmt_PJ = ["-", "-", "-"]
 compare_1D_solutions(N, vec(point), density, fmt_density, 
                       x, P, J, fmt_PJ, t, 4)
-
-figure(6)
-xx = range(0, L, 201)
-yy = dimple.(xx, centre; minval=minval, width=width)
-plot(xx, yy)
-axis((-0.05, 1.05, -0.05, 1.05))
-grid(true)
-xlabel(L"$x$")
-ylabel(L"$\alpha(x)$")
-savefig("figure4_alpha.pdf")
 

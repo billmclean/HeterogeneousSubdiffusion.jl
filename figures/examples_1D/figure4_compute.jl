@@ -1,4 +1,4 @@
-import HeterogeneousSubdiffusion: OVecF64, dimple
+import HeterogeneousSubdiffusion: OVecF64
 import HeterogeneousSubdiffusion.RandomWalk as RW
 import HeterogeneousSubdiffusion.FEM1D as FEM1D
 import JLD2: @save
@@ -6,16 +6,13 @@ import JLD2: @save
 dim = 1
 N = 20
 L = 1.0
-multiplier = 6_250
+multiplier = 5_000
 walkers_per_thread = N * multiplier
 snapshot = [0.1, 1.0, 10.0]
 lat = RW.Lattice([N], [L])
 
-centre = 0.5
-minval = 0.5
-width = 0.05
-α(x) = dimple(x, centre; minval=minval, width=width)
-κₚ(x) = 0.1
+α(x) = 0.6
+κₚ(x) = (x < L/2 ? 0.1 : 0.5)
 Δx = L / N
 b(x) = (Δx^2 / (2 * dim * κₚ(x)))^(1/α(x))
 
@@ -35,10 +32,7 @@ end
 @assert all(start_tally .== multiplier)
 
 tally = RW.parallel_walk(start, α_lat, b_lat, snapshot, lat)
-nwalkers = sum(tally, dims=1)
-@assert all(nwalkers .== nwalkers[1])
-println("Number of random walkers = ", nwalkers[1])
-density = RW.tally_to_density(tally, lat)
+density, std_err, nwalkers_per_thread = RW.expected_density(tally, lat)
 
 x = OVecF64(collect(range(0, L, N+1)), 0:N)
 h = x[1:N] - x[0:N-1]
@@ -49,5 +43,5 @@ t = snapshot
 J, P = FEM1D.compute_solution(t, x, α.(x_mid), κₚ.(x_mid), P₀, NQ)
 
 point = lat.point
-@save "figure4_results.jld2" point density x x_mid P t J centre minval width
+@save "figure4_results.jld2" point density x x_mid P t J
 

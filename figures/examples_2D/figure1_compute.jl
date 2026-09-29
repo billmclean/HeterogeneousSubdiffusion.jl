@@ -55,7 +55,7 @@ end
 density_dof_MC = FEM2D.cellid_to_density_dof(dh_MC)
 U_MC = zeros(ndofs(dh_MC), length(snapshot))
 U_std_err = zeros(ndofs(dh_MC), length(snapshot))
-for k in eachindex(t)
+for k in eachindex(snapshot)
     U_MC[density_dof_MC,k] = density[:,k]
     U_std_err[density_dof_MC,k] = std_err[:,k]
     VTKGridFile("output/figure1_MC_$(k-1)", dh_MC) do vtk
@@ -89,7 +89,7 @@ end
  elapsed = time() - start
  @printf("Finite element mesh is %d x %d\n", N_FE[1], N_FE[2])
  @printf("Finite element scheme took %g seconds", elapsed)
- 
+
  fig = CairoMakie.Figure()
  ax1 = CairoMakie.Axis(fig[1,1])
  p = FerriteViz.solutionplot!(ax1, dh, U[:,1]; color=:density)
@@ -99,5 +99,10 @@ end
  for k in eachindex(t)
      VTKGridFile("output/figure1_FE_$(k-1)", dh) do vtk
          write_solution(vtk, dh, U[:,k])
+         ΠP, ΠJ, proj_P, proj_J = begin
+         FEM2D.L2_projection(U[:,k], dh, density_cellvalues, flux_cellvalues,
+                             RefQuadrilateral)
+         end
+         write_projection(vtk, proj_J, ΠJ, "proj_flux")
      end
  end

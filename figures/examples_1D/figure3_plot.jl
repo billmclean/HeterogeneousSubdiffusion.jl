@@ -8,7 +8,7 @@ N = length(point)
 fmt_density = ["o", "+", "x"]
 fmt_PJ = ["-", "-", "-"]
 compare_1D_solutions(N, vec(point), density, fmt_density, 
-                      x, P, J, fmt_PJ, t, 4)
+                      x, P, J, fmt_PJ, t, 3)
 
 figure(6)
 xx = range(0, L, 201)

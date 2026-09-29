@@ -6,7 +6,7 @@ import JLD2: @save
 dim = 1
 N = 20
 L = 1.0
-multiplier = 6_250
+multiplier = 5_000
 walkers_per_thread = N * multiplier
 snapshot = [0.1, 1.0, 10.0]
 lat = RW.Lattice([N], [L])
