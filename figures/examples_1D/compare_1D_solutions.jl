@@ -1,5 +1,5 @@
 using PythonPlot
-import HeterogeneousSubdiffusion.RandomWalk as RW
+import HeterogeneousSubdiffusion.FEM1D as FEM1D
 import HeterogeneousSubdiffusion: MatF64, OVecF64, VecF64, OMatF64
 
 function compare_1D_solutions(N::Int64, point::VecF64, density::MatF64, 
@@ -10,7 +10,7 @@ function compare_1D_solutions(N::Int64, point::VecF64, density::MatF64,
     x_RW = OVecF64(collect(range(x[0], x[end], N+1)), 0:N)
     M = length(t)
     idx = collect(1:M)
-    x_step, P_step = RW.step_points(P, x, idx)
+    x_step, P_step = FEM1D.step_points(P, x, idx)
     figure(figno)
     xlabel(L"$x$")
     ylabel(L"density $p(x,t)$")

@@ -29,3 +29,6 @@ JuliaLocalPreferences.toml
 
 *.pdf
 *.jld2
+*.vtu
+*.png
+*.pdf

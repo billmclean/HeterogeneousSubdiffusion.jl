@@ -171,4 +171,29 @@ function cellid_to_density_dof(dh)
     return density_dof
 end
 
+function L2_projection(U::VecF64, dh, density_cellvalues, flux_cellvalues,
+                       refshape)
+    Nₕ = getncells(dh.grid)
+    M = getnquadpoints(density_cellvalues)
+    pvals = zeros(M, Nₕ)
+    qr = flux_cellvalues.qr
+    jvals = [ [zero(Vec{2}) for _ in 1:getnquadpoints(qr)] for _ in 1:Nₕ ]
+    density_range = dof_range(dh, :density)
+    for cell in CellIterator(dh)
+        reinit!(density_cellvalues, cell)
+        reinit!(flux_cellvalues, cell)
+        Pᴷ = U[celldofs(cell)][dof_range(dh, :density)]
+        Jᴷ = U[celldofs(cell)][dof_range(dh, :flux)]
+        for m = 1:M
+            pvals[m,cellid(cell)] = function_value(density_cellvalues, m, Pᴷ)
+            jvals[cellid(cell)][m] = function_value(flux_cellvalues, m, Jᴷ)
+        end
+    end
+    proj_P = L2Projector(Lagrange{refshape, 1}(), dh.grid)
+    proj_J = L2Projector(Lagrange{refshape, 1}()^2, dh.grid)
+    ΠP = project(proj_P, pvals, density_cellvalues.qr)
+    ΠJ = project(proj_J, jvals, flux_cellvalues.qr)
+    return ΠP, ΠJ, proj_P, proj_J
+end
+
 end # module
