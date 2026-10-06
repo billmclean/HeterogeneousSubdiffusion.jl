@@ -3,8 +3,8 @@ Functions implementing the mixed finite element solver for 1D problems.
 """
 module FEM1D
 
-import ..OVecC64, ..AVecC64, ..VecF64, ..AVecF64, ..OVecF64, 
-       ..TridiagC64, ..OMatC64
+import ..OVecC64, ..AVecC64, ..VecF64, ..AVecF64, ..OVecF64, ..VecI64,
+       ..TridiagC64, ..OMatC64, ..AMatF64
 import LinearAlgebra: lu!, ldiv!
 
 """

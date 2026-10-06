@@ -6,33 +6,25 @@ import JLD2: @save
 dim = 1
 N = 20
 L = 1.0
-multiplier = 5_000
-walkers_per_thread = N * multiplier
+walkers_per_thread = 1_000_000 # must be a multiple of N
 snapshot = [0.1, 1.0, 10.0]
 lat = RW.Lattice([N], [L])
 
 α(x) = 0.6
 κₚ(x) = (x < L/2 ? 0.1 : 0.5)
-Δx = L / N
-b(x) = (Δx^2 / (2 * dim * κₚ(x)))^(1/α(x))
+h = L / N
+b(x) = (h^2 / (2 * dim * κₚ(x)))^(1/α(x))
 
 α_lat = α.(lat.point)[:]
 κₚ_lat = κₚ.(lat.point)[:]
 b_lat = b.(lat.point)[:]
-start = zeros(Int64, walkers_per_thread)
-for j = 0:multiplier-1
-    for i = 1:N
-        start[i + j * N] = i
-    end
-end
-start_tally = zeros(Int64, N)
-for i in eachindex(start)
-    start_tally[start[i]] += 1
-end
-@assert all(start_tally .== multiplier)
+initial_state = RW.uniform(Nw, lat)
 
-tally = RW.parallel_walk(start, α_lat, b_lat, snapshot, lat)
-density, std_err, nwalkers_per_thread = RW.expected_density(tally, lat)
+tally, Nw = RW.parallel_walk(initial_state, α_lat, b_lat, snapshot, lat)
+xtally, std_err = RW.expected_tally(tally)
+RW.normalise!(xtally, std_err, Nw, lat; ∫p₀ = L)
+density = xtally
+println("Number of random walkers = ", Nw)
 
 x = OVecF64(collect(range(0, L, N+1)), 0:N)
 h = x[1:N] - x[0:N-1]

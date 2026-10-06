@@ -99,12 +99,13 @@ function walk!(tally::AMatI64, initial_state::VecI64,
     end
     Nw = length(initial_state)
     for m = 2:lastindex(snapshot)
-        this_Nw = 0
-        for k in eachindex(lat.point)
-            this_Nw += tally[k,m]
+        nwalkers = 0
+        for k = 1:size(lat.point, 2)
+            nwalkers += tally[k,m]
         end
-        if this_Nw ≠ Nw
-            error("$thisNw walkers at time $(t[m]) differs from inital $Nw")
+        if nwalkers ≠ Nw
+            t = snapshot[m]
+            error("$nwalkers walkers at time $t differs from inital $Nw")
         end
     end
     return Nw
@@ -141,12 +142,57 @@ function parallel_walk(initial_state::VecI64, α_lat::VecF64, b_lat::VecF64,
         if nwalkers[i] ≠ Nw
             error("$(nwalkers[i]) walkers in thread $i differs from initial $Nw")
         end
-        for m in eachindex(snapsho)
+        for m in eachindex(snapshot)
             for k = 1:npoints
                 tally[k,m][i] = tallies[k,m,i]
+            end
         end
     end
     return tally, Nw
+end
+
+
+"""
+    expected_tally(tally)
+
+Returns the expected tally `xtally` and its standard error, computed from
+the realisations stored in `tally`, as returned by `parallel_walk`.
+"""
+function expected_tally(tally::Matrix{VecI64})
+    npoints, nsnapshots = size(tally)
+    xtally = zeros(size(tally))
+    std_err = zeros(size(tally))
+    nt = length(tally[1,1])
+    this_tally = zeros(nt)
+    Nw = zeros(Int64, nsnapshots)
+    for k = 1:npoints, m = 1:nsnapshots
+        this_tally .= tally[k,m]
+        Nw[m] += tally[k,m][1]
+        xtally[k,m] = mean(this_tally)
+        std_err[k,m] = stdm(this_tally, xtally[k,m])
+    end
+    return xtally, std_err
+end
+
+"""
+   normalise!(xtally, std_err, Nw, lat; ∫p₀=1.0)
+
+Rescales the expected tally so that the corresponding piecewise-constant 
+function has the same integral as the initial density `p₀`.  The `std_err`
+is rescaled to match.
+"""
+function normalise!(xtally::MatF64, std_err::MatF64, Nw::Int64, 
+                           lat::Lattice; ∫p₀=1.0)
+    (; N, L, point) = lat
+    npoints, nsnapshots = size(xtally)
+    cell_measure = prod(L ./ N)
+    scale_factor = ∫p₀ / (Nw * cell_measure)
+    for m = 1:nsnapshots
+        for k = 1:npoints
+            xtally[k,m]  *= scale_factor
+            std_err[k,m] *= scale_factor 
+        end
+    end
 end
 
 """
@@ -175,46 +221,24 @@ function assign_points(p₀::Function, Nw::Int64, lat::Lattice)
 end
 
 """
-    expected_tally(tally)
+    uniform(Nw, lat)
 
-Returns the expected tally `xtally` and its standard error, computed from
-the realisations stored in `tally`, as returned by `parallel_walk`.
+Constructs an initial state with equal numbers of random walkers at each
+lattice point.
 """
-function expected_tally(tally::Matrix{VecI64})
-    npoints, nsnapshots = size(tally)
-    xtally = zeros(size(tally))
-    std_err = zeros(size(tally))
-    nt = length(tally[1,1])
-    this_tally = zeros(nt)
-    Nw = zeros(Int64, nsnapshots)
-    for k = 1:npoints, m = 1:nsnapshots
-        this_tally .= tally[k,m]
-        Nw[m] += tally[k,m][1]
-        xtally[k,m] = mean(this_tally)
-        std_err[k,m] = stdm(this_tally, xtally[k,m])
+function uniform(Nw::Int64, lat::Lattice)
+    N = prod(lat.N)
+    d, r = divrem(Nw, N)
+    if r ≠ 0
+        error("Number of walkers must be divisble by number of lattice points")
     end
-    return xtally, std_err
-end
-
-"""
-   normalise_density!(xtally, std_err, Nw, lat; ∫p₀=1.0)
-
-Rescales the expected tally so that the corresponding piecewise-constant 
-function has the same integral as the initial density `p₀`.  The `std_err`
-is rescaled to match.
-"""
-function normalise_density!(xtally::MatF64, std_err::MatF64, Nw::Int64, 
-                           lat::Lattice; ∫p₀=1.0)
-    (; N, L, point) = lat
-    npoints, nsnapshots = size(xtally)
-    cell_measure = prod(L ./ N)
-    scale_factor = ∫p₀ / (Nw * cell_measure)
-    for m = 1:nsapshots
-        for k = 1:npoints
-            xtally[k,m]  *= scale_factor
-            std_err[k,m] *= scale_factor 
+    initial_state = zeros(Int64, Nw)
+    for j = 0:d-1
+        for i = 1:N
+            initial_state[i + j * N] = i
         end
     end
+    return initial_state    
 end
 
 function L2_error(P::VecF64, p::VecF64, lat::Lattice)
