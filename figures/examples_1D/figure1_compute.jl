@@ -5,7 +5,7 @@ import JLD2: @save
 import Printf: @printf
 
 dim = 1
-N = 15
+N = 15 # must be an odd number
 L = 1.0
 R = 8
 
@@ -42,7 +42,7 @@ h = x[1:N_FEM] - x[0:N_FEM-1]
 x_mid = x[0:N_FEM-1] + h/2
 P₀ = zeros(N_FEM)
 middle = (N_FEM + 1) ÷ 2
-P₀[middle] = 1 / h[middle]
+P₀[middle] = L / h[middle]
 NQ = 10
 println("$N_FEM finite elements")
 println("$NQ quadrature points for the inverse Laplace transform")

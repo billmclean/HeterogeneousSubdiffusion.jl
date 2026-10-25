@@ -7,6 +7,14 @@ import LinearAlgebra: mul!, lu, ldiv!
 const SpMatComplexF64 = SparseMatrixCSC{ComplexF64, Int64}
 using Ferrite
 
+"""
+    setup_FEM(Nx, Ny, lower_left, upper_right, shape, refshape)
+
+Creates a mesh on the rectangle specified by the lower left and upper
+right corners, and assigns degrees of freedom for the flux and density.  
+The `shape` argument can be `Triangular` or `Quadrilateral`,
+and `refshape` is the corresponding `RefTriangle` or `RefQuadrilateral`.
+"""
 function setup_FEM(Nx::Int64, Ny::Int64, left::Vec{2}, right::Vec{2},
                    shape, refshape)
     grid = generate_grid(shape, (Nx, Ny), left, right)
@@ -32,6 +40,12 @@ function setup_FEM(Nx::Int64, Ny::Int64, left::Vec{2}, right::Vec{2},
     return dh, ch, flux_cellvalues, density_cellvalues
 end
 
+"""
+    initial_pulse(dh, i, density_cellvalues)
+
+Returns the initial density with all mass concentrated on the `i`th cell of
+the finite element mesh.
+"""
 function initial_pulse(dh, i, density_cellvalues)
     grid = dh.grid
     P₀ = zeros(ComplexF64, ndofs(dh))
@@ -50,6 +64,13 @@ function initial_pulse(dh, i, density_cellvalues)
     return P₀, n
 end
 
+"""
+    dof_ranges(dh)
+
+Returns `flux_range` and `density_range` such that `U[flux_range]` and
+`U[density_range]` gives the degrees of freedom for the flux and density,
+respectively.
+"""
 function dof_ranges(dh)
     ndofs_density = getncells(dh.grid)
     ndofs_flux = ndofs(dh) - ndofs_density
@@ -58,6 +79,13 @@ function dof_ranges(dh)
     return flux_range, density_range
 end
 
+"""
+    element_matrix!(LHSₑ, z, α, κⱼ, κₚ, dh, cell, 
+                    flux_cellvalues, density_cellvalues)
+
+Updates `LHSₑ` to hold the contribution to the LHS matrix `A(z)` 
+from the element `cell`.
+"""
 function element_matrix!(LHSₑ::MatC64, z::ComplexF64,
                          α::Function, κⱼ::Float64, κₚ::Float64,
                          dh, cell, flux_cellvalues, density_cellvalues)
@@ -96,6 +124,11 @@ function element_matrix!(LHSₑ::MatC64, z::ComplexF64,
     end
 end
 
+"""
+    assembled_matrix(z, α, κⱼ, κₚ, dh, ch, flux_cellvalues, density_cellvalues)
+
+Returns the global matrix `A(z)`.
+"""
 function assembled_matrix(z::ComplexF64, α::Function, κⱼ::Float64, κₚ::Float64,
                           dh, ch, flux_cellvalues, density_cellvalues)
     LHS_matrix = allocate_matrix(SpMatComplexF64, dh)
@@ -110,6 +143,15 @@ function assembled_matrix(z::ComplexF64, α::Function, κⱼ::Float64, κₚ::Fl
     return LHS_matrix
 end
 
+"""
+    compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
+                          assembled_matrix, U₀, t, NQ)
+
+Returns a matrix `U` such that `U[:,m]` holds the degrees of freedom for 
+the finite element solution at time `t[m]`.  The function argument
+`assembled_matrix` typically wraps the version above, fixing the values
+of `α`, `κⱼ` and `κₚ`.
+"""
 function compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
                           assembled_matrix::Function, U₀::VecC64,
                           t::VecF64, NQ::Int64)
@@ -120,37 +162,43 @@ function compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
     flux_range, density_range = dof_ranges(dh)
     ndofs_flux = length(flux_range)
     ndofs_density = length(density_range)
-#    P₀ = zeros(ComplexF64, ndofs(dh))
-#    apply_analytical!(P₀, dh, :density, p₀)
     D = A[density_range, density_range]
     RHS_matrix = [spzeros(ndofs_flux, ndofs(dh))
                   spzeros(ndofs_density,ndofs_flux) D]
     RHS = zeros(ComplexF64, ndofs(dh))
     mul!(RHS, RHS_matrix, U₀)
-    Uhat = zeros(ComplexF64, ndofs(dh))
-    z = zeros(ComplexF64, 0:NQ)
-    w = zeros(ComplexF64, 0:NQ)
     U = zeros(ndofs(dh), Nₜ)
-    for m in eachindex(t)
-        if abs(t[m]) < 1e-5
-            U[:,m] .= U₀
-        else
-            contour_quadrature_rule!(z, w, t[m])
-            for n = 0:NQ
-                A = assembled_matrix(z[n], dh, ch,
-                                     flux_cellvalues, density_cellvalues)
-                apply!(A, ch)
-                factorisation = lu(A)
-                ldiv!(Uhat, factorisation, RHS)
-                for r = 1:ndofs(dh)
-                    U[r,m] += imag.(w[n] * Uhat[r])
-                end
+    if t[1] == 0.0
+        U[:,1] .= U₀
+        lo = 2
+    else
+        lo = 1
+    end
+    for m = lo:lastindex(t)
+        z = zeros(ComplexF64, 0:NQ)
+        w = zeros(ComplexF64, 0:NQ)
+        contour_quadrature_rule!(z, w, t[m])
+        Uhat = zeros(ComplexF64, ndofs(dh))
+        for n = 0:NQ
+            A = assembled_matrix(z[n], dh, ch, 
+                                 flux_cellvalues, density_cellvalues)
+            apply!(A, ch)
+            factorisation = lu(A)
+            ldiv!(Uhat, factorisation, RHS)
+            for r = 1:ndofs(dh)
+                U[r,m] += imag.(w[n] * Uhat[r])
             end
         end
     end
-    return U, D
+    return U
 end
 
+"""
+    compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
+                     assembled_matrix, p₀, t, NQ)
+
+Convenience version that takes a function `p₀` instead of a vector `U₀`.
+"""
 function compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
                           assembled_matrix::Function, p₀::Function,
                           t::VecF64, NQ::Int64)

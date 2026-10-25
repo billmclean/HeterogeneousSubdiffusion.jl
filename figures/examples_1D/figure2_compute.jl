@@ -27,18 +27,8 @@ b(x) = (τ / (2 * dim * κₚ(x)))^(1/α(x))
 α_lat = α.(lat.point)[:]
 κₚ_lat = κₚ.(lat.point)[:]
 b_lat = b.(lat.point)[:]
-initial_state = zeros(Int64, Nw)
-for j = 0:walkers_per_lattice_point - 1
-    for i = 1:N
-        initial_state[i + j * N] = i
-    end
-end
-start_tally = zeros(Int64, N)
-for n in eachindex(initial_state)
-    start_tally[initial_state[n]] += 1
-end
-@assert all(start_tally .== walkers_per_lattice_point)
 
+initial_state = RW.uniform(Nw, lat)
 W_samples, X_samples, Nw = RW.realisations(R, initial_state, 
                                            snapshot, Δt, lat, α_lat, b_lat)
 density, std_err = RW.expectation(W_samples, Nw, lat)
