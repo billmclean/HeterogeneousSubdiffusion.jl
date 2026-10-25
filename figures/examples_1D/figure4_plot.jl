@@ -6,7 +6,9 @@ include("compare_1D_solutions.jl")
 
 N = length(point)
 fmt_density = ["o", "+", "x"]
+fmt_flux = ["o", "+", "x"]
 fmt_PJ = ["-", "-", "-"]
-compare_1D_solutions(N, vec(point), density, fmt_density, 
+
+compare_1D_solutions(N, vec(point), density, fmt_density, flux, fmt_flux,
                       x, P, J, fmt_PJ, t, 4)
 

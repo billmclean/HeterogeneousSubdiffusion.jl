@@ -3,8 +3,8 @@ Functions implementing the mixed finite element solver for 1D problems.
 """
 module FEM1D
 
-import ..OVecC64, ..AVecC64, ..VecF64, ..AVecF64, ..OVecF64, 
-       ..TridiagC64, ..OMatC64
+import ..OVecC64, ..AVecC64, ..VecF64, ..VecI64, ..AVecF64, ..OVecF64, 
+       ..TridiagC64, ..AMatF64, ..OMatC64
 import LinearAlgebra: lu!, ldiv!
 
 """
@@ -28,32 +28,33 @@ function contour_quadrature_rule!(z::OVecC64, w::OVecC64, t::Float64)
 end
 
 """
-    compute_transforms!(Ĵ, P̂, z, α, κ, P₀, h, A)
+    compute_transforms!(Ĵ, P̂, z, α, κⱼ, κₚ, P₀, h, A)
 
 Solve the Schur complement equation to find `Ĵ(z)` and thence find `P̂(z)`.
 """
 function compute_transforms!(Ĵ::AVecC64, P̂::AVecC64, z::ComplexF64, α::VecF64,
-                             κ::VecF64, P₀::VecF64, h::VecF64, A::TridiagC64)
+                             κⱼ::VecF64, κₚ::VecF64, P₀::VecF64, h::VecF64, 
+                             A::TridiagC64)
     subdiag, diag, supdiag = A.dl, A.d, A.du
     Nₓ = length(h)
     # Entries of M
     for r = 1:Nₓ-1
-        diag[r] = (1/3) * (h[r] + h[r+1])
+        diag[r] = (κⱼ[r] * h[r] + κⱼ[r+1] * h[r+1]) / 3
     end
     for r = 1:Nₓ-2
-        subdiag[r] = supdiag[r] = h[r+1]/6
+        subdiag[r] = supdiag[r] = κⱼ[r+1] * h[r+1] / 6
     end
     # Add entries of B̂(z)D⁻¹C and compute RHS B̂(z)P₀
-    cᵣ₊₁ = κ[1] * z^(-α[1])
+    cᵣ₊₁ = κₚ[1] * z^(-α[1])
     for r = 1:Nₓ-2
         cᵣ = cᵣ₊₁
-        cᵣ₊₁ = κ[r+1] * z^(-α[r+1])
+        cᵣ₊₁ = κₚ[r+1] * z^(-α[r+1])
         diag[r] += cᵣ / h[r] + cᵣ₊₁ / h[r+1]
         subdiag[r] = supdiag[r] -= cᵣ₊₁ / h[r+1]
         Ĵ[r] = cᵣ * P₀[r] - cᵣ₊₁ * P₀[r+1]
     end
     cᵣ = cᵣ₊₁
-    cᵣ₊₁ = κ[Nₓ] * z^(-α[Nₓ])
+    cᵣ₊₁ = κₚ[Nₓ] * z^(-α[Nₓ])
     diag[Nₓ-1] += cᵣ / h[Nₓ-1] + cᵣ₊₁ / h[Nₓ]
     Ĵ[Nₓ-1] = cᵣ * P₀[Nₓ-1] - cᵣ₊₁ * P₀[Nₓ]
     F = lu!(A)
@@ -95,8 +96,8 @@ end
 
 Compute the nodal values of the flux `J` and density `P` for each time `t[m]`.
 """
-function compute_solution(t::VecF64, x::OVecF64, α::VecF64, κ::VecF64,
-                          P₀::VecF64, NQ::Int64)
+function compute_solution(t::VecF64, x::OVecF64, α::VecF64, κⱼ::VecF64,
+                          κₚ::VecF64, P₀::VecF64, NQ::Int64)
     Nₓ = lastindex(x)
     h = zeros(Nₓ)
     for r = 1:Nₓ
@@ -116,7 +117,7 @@ function compute_solution(t::VecF64, x::OVecF64, α::VecF64, κ::VecF64,
         for n = 0:NQ
             Ĵₙ = view(Ĵ, 1:Nₓ-1, n)
             P̂ₙ = view(P̂, 1:Nₓ, n)
-            compute_transforms!(Ĵₙ, P̂ₙ, z[n], α, κ, P₀, h, A)
+            compute_transforms!(Ĵₙ, P̂ₙ, z[n], α, κⱼ, κₚ, P₀, h, A)
         end
         Jₘ = view(J, :, m)
         Pₘ = view(P, :, m)

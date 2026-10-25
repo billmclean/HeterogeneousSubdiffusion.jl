@@ -2,42 +2,54 @@ import HeterogeneousSubdiffusion: OVecF64
 import HeterogeneousSubdiffusion.RandomWalk as RW
 import HeterogeneousSubdiffusion.FEM1D as FEM1D
 import JLD2: @save
+import Printf: @printf
 
 dim = 1
 N = 15
 L = 1.0
+R = 8
 
-walkers_per_thread = 1_000_000
+Nw = 1_000_000
 snapshot = [0.1, 1.0, 10.0]
+Δt = [0.05, 0.1, 0.5]
 lat = RW.Lattice([N], [L])
+println("$N lattice points and $Nw random walkers")
+nt = Threads.nthreads()
+println("$R realisations on $nt threads")
 
 α(x) = 0.6 + 0.15x
 κₚ(x) = 0.1
-Δx = L / N
-b(x) = (Δx^2 / (2 * dim * κₚ(x)))^(1/α(x))
+h = L / N
+τ = h^2
+b(x) = (τ / (2 * dim * κₚ(x)))^(1/α(x))
 
 α_lat = α.(lat.point)[:]
 κₚ_lat = κₚ.(lat.point)[:]
 b_lat = b.(lat.point)[:]
-start = zeros(Int64, walkers_per_thread)
+initial_state = zeros(Int64, Nw)
 middle = (N + 1) ÷ 2
-fill!(start, middle)
-tally = RW.parallel_walk(start, α_lat, b_lat, snapshot, lat)
-density, std_err, nwalkers_per_thread = RW.expected_density(tally, lat)
+fill!(initial_state, middle) # all walkers start in the middle cell
+W_samples, X_samples, Nw = RW.realisations(R, initial_state, 
+                                           snapshot, Δt, lat, α_lat, b_lat)
+density, std_err = RW.expectation(W_samples, Nw, lat)
+flux, flux_std_err = RW.expectation(X_samples, Nw, Δt)
+@printf("Maximum standard error in the density = %0.5f\n", maximum(std_err))
+@printf("Maximum standard error in the flux = %0.5f\n", maximum(flux_std_err))
 
-k = 0
-N_FEM = (2k+1) * N
+N_FEM = N
 x = OVecF64(collect(range(0, L, N_FEM+1)), 0:N_FEM)
 h = x[1:N_FEM] - x[0:N_FEM-1]
 x_mid = x[0:N_FEM-1] + h/2
 P₀ = zeros(N_FEM)
 middle = (N_FEM + 1) ÷ 2
-middle_length = x[middle + k] - x[middle - k - 1]
-P₀[middle-k:middle+k] .= 1 / middle_length
+P₀[middle] = 1 / h[middle]
 NQ = 10
+println("$N_FEM finite elements")
+println("$NQ quadrature points for the inverse Laplace transform")
 t = snapshot
-J, P = FEM1D.compute_solution(t, x, α.(x_mid), κₚ.(x_mid), P₀, NQ)
+κⱼ = ones(N_FEM)
+J, P = FEM1D.compute_solution(t, x, α.(x_mid), κⱼ, κₚ.(x_mid), P₀, NQ)
 
 point = lat.point
-@save "figure1_results.jld2" point density x x_mid P J t
+@save "figure1_results.jld2" point density x x_mid P J t flux
 
