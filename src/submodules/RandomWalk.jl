@@ -201,7 +201,7 @@ function walk!(rng::TaskLocalRNG, V::AMatI64, W::AMatI64,
     end
 end
 
-function jump!(V::AMatI64, W::AMatI64, t::Float64, snapshot::VecF64, Δt::VecF64, 
+function jump!(V::AMatI64, W::AMatI64, t::Float64, snapshot::VecF64, Δt::VecF64,
                k::Int64, next_k::Int64, m::Int64)
     M = length(snapshot)
     while m ≤ M && snapshot[m] < t
@@ -236,9 +236,9 @@ function check_conservation_of_walkers(W::AMatI64, initial_state::VecI64)
         for k = 1:size(W, 1)
             this_Nw += W[k,m]
         end
-        if nwalkers ≠ Nw
+        if this_Nw ≠ Nw
             t = snapshot[m]
-            error("$nwalkers walkers at time $t differs from inital $Nw")
+            error("$this_Nw walkers at time $t differs from inital $Nw")
         end
     end
     return Nw
@@ -468,7 +468,7 @@ integrates to `∫p₀`.
 """
 function expectation(W_samples::Matrix{VecI64}, Nw::Int64, 
                   lat::Lattice; ∫p₀=1.0)
-    (; N, L, point) = lat
+    (; N, L) = lat
     density, std_err = expectation(W_samples)
     npoints, nsnapshots = size(density)
     cell_measure = prod(L ./ N)
@@ -492,6 +492,7 @@ function expectation(X_samples::Matrix{VecI64}, Nw::Int64, Δt::VecF64; ∫p₀=
         end
     end
     return flux, flux_std_err
+end
 
 """
     uniform(Nw, lat)
@@ -514,13 +515,13 @@ function uniform(Nw::Int64, lat::Lattice)
     return initial_state    
 end
 
-function L2_error(P::VecF64, p::VecF64, lat::Lattice)
+function L2_error(density::VecF64, p::VecF64, lat::Lattice)
     (; N, L, point) = lat
     npoints = length(point)
     cell_measure = prod(L ./ N)
     err = 0.0
     for k = 1:npoints
-        err += (P[k] - p[k])^2 * cell_measure
+        err += (density[k] - p[k])^2 * cell_measure
     end
     return sqrt(err)
 end
