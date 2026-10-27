@@ -31,7 +31,7 @@ function print_row(row, Nₓ, Nw_, Δt, save_density)
     x = Float64[ n*h for n = 1:Nₓ-1 ]
     err_flux = maximum(abs, flux[:,1] - j.(x, snapshot[1]))
     @printf("%4d& %6d& %10.2e& %6.3f& %10.2e& %6.3f& %8.2f\\\\\n", 
-            Nₓ, Nw÷1_000, err_density, maximum(std_err), 
+            Nₓ, Nw, err_density, maximum(std_err), 
             err_flux, maximum(flux_std_err), elapsed)
 end
 
@@ -49,7 +49,7 @@ nt = Threads.nthreads()
         snapshot[1], Δt[1])
 
 @printf("\n\n%4s  %6s  %10s  %6s  %10s  %6s  %8s\n\n", 
-        "Nₓ", "N_w*", "P error", "std", "J error", "std", "seconds")
+        "Nₓ", "N_w", "P error", "std", "J error", "std", "seconds")
 for row in eachindex(Nₓ_vals)
     local Nₓ, Nw_
     Nₓ = Nₓ_vals[row]
@@ -57,16 +57,13 @@ for row in eachindex(Nₓ_vals)
     print_row(row, Nₓ, Nw_, Δt, true)
 end
 
-@printf("\nN_w* = Nw / 1000\n")
-
-
 @printf("\n\nConvergence with increasing Nₓ \n")
 Nₓ_vals = [10, 20, 40, 80]
 nrows = length(Nₓ_vals)
 Nw_vals = fill(2_000_000, nrows)
 
 @printf("\n\n%4s  %6s  %10s  %6s  %10s  %6s  %8s\n\n", 
-        "Nₓ", "N_w*", "P error", "std", "J error", "std", "seconds")
+        "Nₓ", "N_w", "P error", "std", "J error", "std", "seconds")
 for row in eachindex(Nₓ_vals)
     local Nₓ, Nw_
     Nₓ = Nₓ_vals[row]
