@@ -264,7 +264,7 @@ function realisations(R::Int64, initial_state::VecI64, snapshot::VecF64,
         walk!(rng, Wʳ, initial_state, snapshot, lat, α_lat, b_lat)
         nwalkers[r] = check_conservation_of_walkers(Wʳ, initial_state)
     end
-    W_samples = Matrix{VecI64}(undef, npoints, length(snapshots))
+    W_samples = Matrix{VecI64}(undef, npoints, length(snapshot))
     for k = 1:npoints, m in eachindex(snapshot)
         W_samples[k,m] = zeros(Int64, R)
     end
@@ -392,9 +392,11 @@ function assign_points(p₀::Function, Nw::Int64, lat::Lattice)
     (; N, L, point) = lat
     dim, npoints = size(point)
     cell_measure = prod(L ./ N)
-    density = zeros(size(point))
-    for k = 1:npoints, i = 1:dim
-        density[i,k] = p₀(point[i,k])
+    density = zeros(npoints)
+    x = zeros(dim)
+    for k = 1:npoints
+        x .= point[:,k]
+        density[k] = p₀(x)
     end
     ∫p₀ = cell_measure * sum(density)
     scale_factor = Nw * cell_measure / ∫p₀

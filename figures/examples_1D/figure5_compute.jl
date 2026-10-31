@@ -19,11 +19,11 @@ println("$R realisations on $nt threads")
 
 α(x) = 0.7
 κₚ(x) = 0.1
+κⱼ(x) = (x[1] < lat.point[8]) ? 5.0 : 1.0
 h = L / N
 τ = h^2
 θ = τ / h^2
 b(x) = (τ / (2 * dim * κₚ(x)))^(1/α(x))
-κⱼ(x) = (x[1] < lat.point[8]) ? 5.0 : 1.0
 
 α_lat = α.(lat.point)[:]
 κₚ_lat = κₚ.(lat.point)[:]

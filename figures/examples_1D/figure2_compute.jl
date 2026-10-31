@@ -20,6 +20,7 @@ println("$R realisations on $nt threads")
 
 α(x) = (x < L/2 ? 0.6 : 1.0)
 κₚ(x) = 0.1
+κⱼ(x) = 1.0
 h = L / N
 τ = h^2
 b(x) = (τ / (2 * dim * κₚ(x)))^(1/α(x))
@@ -45,7 +46,7 @@ NQ = 10
 println("$N_FEM finite elements")
 println("$NQ quadrature points for the inverse Laplace transform")
 t = snapshot
-J, P = FEM1D.compute_solution(t, x, α.(x_mid), κₚ.(x_mid), P₀, NQ)
+J, P = FEM1D.compute_solution(t, x, α.(x_mid), κⱼ.(x_mid), κₚ.(x_mid), P₀, NQ)
 
 point = lat.point
 @save "figure2_results.jld2" point density x x_mid P t J flux

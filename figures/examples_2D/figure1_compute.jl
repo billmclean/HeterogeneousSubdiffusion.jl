@@ -8,9 +8,14 @@ using Printf
 dim = 2
 L = [2.0, 2.0]
 N = [20, 20]
-@printf("%0d x %0d lattice\n", N[1], N[2])
+R = 8
+
 npoints = prod(N)
 Nw = 1_000_000
+@printf("%0d x %0d lattice\n", N[1], N[2])
+nt = Threads.nthreads()
+println("$R realisations on $nt threads")
+
 snapshot = [0.0, 0.1, 1.0, 10.0, 100.0]
 
 lat = RW.Lattice(N, L)
@@ -34,10 +39,8 @@ p₀(x) = Gaussian(x, centre_p₀, 0.4)
 
 start = time()
 initial_state, ∫p₀ = RW.assign_points(p₀, Nw, lat)
-tally, Nw = RW.parallel_walk(initial_state, α_lat, b_lat, snapshot, lat)
-xtally, std_err = RW.expected_tally(tally)
-density = xtally
-RW.normalise!(xtally, std_err, Nw, lat; ∫p₀ = ∫p₀)
+W_samples, Nw = RW.realisations(R, initial_state, snapshot, lat, α_lat, b_lat)
+density, std_err = RW.expectation(W_samples, Nw, lat)
 elapsed = time() - start
 @printf("Monte Carlo scheme took %g seconds\n", elapsed)
 @printf("Number of random walkers = %0d\n", Nw)
