@@ -5,6 +5,9 @@ import ..FEM1D: contour_quadrature_rule!
 import SparseArrays: SparseMatrixCSC, spzeros
 import LinearAlgebra: mul!, lu, ldiv!
 const SpMatComplexF64 = SparseMatrixCSC{ComplexF64, Int64}
+import OrderedCollections
+import Ferrite: FacetIndex
+const GridBoundary = OrderedCollections.OrderedSet{FacetIndex}
 using Ferrite
 
 """
@@ -39,6 +42,32 @@ function setup_FEM(Nx::Int64, Ny::Int64, left::Vec{2}, right::Vec{2},
     close!(ch)
     return dh, ch, flux_cellvalues, density_cellvalues
 end
+
+"""
+    setup_FEM(grid, boundary)
+
+Alternative version when grid is constructed via gmsh.
+"""
+function setup_FEM(grid::Grid{2, Triangle, Float64},
+                   boundary::GridBoundary)
+    flux_element = RaviartThomas{RefTriangle, 1}()
+    density_element = DiscontinuousLagrange{RefTriangle, 0}()
+    geometry_element = Lagrange{RefTriangle, 1}()
+    qr = QuadratureRule{RefTriangle}(2)
+    flux_cellvalues = CellValues(qr, flux_element, geometry_element)
+    density_cellvalues = CellValues(qr, density_element, geometry_element)
+    dh = DofHandler(grid)
+    add!(dh, :flux, flux_element)
+    add!(dh, :density, density_element)
+    close!(dh)
+    renumber!(dh, DofOrder.FieldWise())
+    ch = ConstraintHandler(dh)
+    essential_bc = ProjectedDirichlet(:flux, boundary, (x, t, n) -> 0.0)
+    add!(ch, essential_bc)
+    close!(ch)
+    return dh, ch, flux_cellvalues, density_cellvalues
+end
+
 
 """
     initial_pulse(dh, i, density_cellvalues)
@@ -137,6 +166,44 @@ function assembled_matrix(z::ComplexF64, α::Function, κⱼ::Float64, κₚ::Fl
     LHS_assembler = start_assemble(LHS_matrix)
     for cell in CellIterator(dh)
         element_matrix!(LHSₑ, z, α, κⱼ, κₚ, dh, cell,
+                        flux_cellvalues, density_cellvalues)
+        assemble!(LHS_assembler, celldofs(cell), LHSₑ)
+    end
+    return LHS_matrix
+end
+
+"""
+    assembled_matrix(z, α, κⱼ, κₚ, dh, ch, flux_cellvalues, density_cellvalues)
+
+Alternative version for which `α`, `κⱼ` and `κₚ` have type 
+`Dict{String, Float64}` to describe functions that are piecewise-constant
+with respect to subdomains defined in the `.msh` file.
+"""
+function assembled_matrix(z::ComplexF64, α::Dict{String, Float64},
+                          κⱼ::Dict{String,  Float64}, 
+                          κₚ::Dict{String,  Float64},
+                          dh, ch, flux_cellvalues, density_cellvalues)
+    LHS_matrix = allocate_matrix(SpMatComplexF64, dh)
+    n = ndofs_per_cell(dh)
+    LHSₑ = zeros(ComplexF64, n, n)
+    LHS_assembler = start_assemble(LHS_matrix)
+    αs = zeros(getncells(dh.grid))
+    κⱼs = zeros(getncells(dh.grid))
+    κₚs = zeros(getncells(dh.grid))
+    for (label, α_value) in α
+        for c_id in getcellset(dh.grid, label)
+            αs[c_id] = α_value
+            κⱼs[c_id] = κⱼ[label]
+            κₚs[c_id] = κₚ[label]
+        end
+    end
+    for cell in CellIterator(dh)
+        c_id = cellid(cell)
+        α_cell = αs[c_id]
+        κⱼ_cell = κⱼs[c_id]
+        κₚ_cell = κₚs[c_id]
+#        println("cell $c_id: $α_cell")
+        element_matrix!(LHSₑ, z, x -> α_cell, κⱼ_cell, κₚ_cell, dh, cell,
                         flux_cellvalues, density_cellvalues)
         assemble!(LHS_assembler, celldofs(cell), LHSₑ)
     end

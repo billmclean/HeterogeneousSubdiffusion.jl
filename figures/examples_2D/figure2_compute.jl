@@ -1,0 +1,41 @@
+import HeterogeneousSubdiffusion: Gaussian
+import HeterogeneousSubdiffusion.FEM2D as FEM2D
+#import JLD2: @save
+using Ferrite, FerriteGmsh
+using Printf
+
+grid = togrid("circle_in_ellipse.msh")
+boundary = getfacetset(grid, "Gamma")
+
+α = Dict("Omega1" => 1.0, "Omega2" => 0.6)
+κₚ = Dict("Omega1" => 0.25, "Omega2" => 0.25)
+κⱼ = Dict("Omega1" => 1.0, "Omega2" => 1.0)
+t = [0.0, 0.1, 1.0, 10.0, 100.0]
+NQ = 10
+
+centre_p₀ = [-1.0, 0.0]
+p₀(x) = Gaussian(x, centre_p₀, 0.4)
+
+
+function assembled_matrix(z, dh, ch,
+                         flux_cellvalues, density_cellvalues)
+    FEM2D.assembled_matrix(z, α, κⱼ, κₚ,
+                          dh, ch, flux_cellvalues, density_cellvalues)
+end
+
+start = time()
+dh, ch, flux_cellvalues, density_cellvalues = begin
+    FEM2D.setup_FEM(grid, boundary)
+end
+U = FEM2D.compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
+                           assembled_matrix, p₀, t, NQ)
+flux_range, density_range = FEM2D.dof_ranges(dh)
+elapsed = time() - start
+@printf("Finite element scheme took %g seconds", elapsed)
+
+for k in eachindex(t)
+    VTKGridFile("output/figure2_FE_$(k-1)", dh) do vtk
+        write_solution(vtk, dh, U[:,k])
+    end
+end
+
