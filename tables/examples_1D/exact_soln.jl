@@ -24,7 +24,7 @@ else
         p(x, t) = 1 + Eα(-t^α) * cos(x)
     end
     Eαα = MLQuad(α, α, 10, :hyperbola)
-    j(x, t) = t^(α-1) * Eαα(-t) * sin(x)
+    j(x, t) = t^(α-1) * Eαα(-t^α) * sin(x)
 end
 p₀(x) = 1 + cos(x)
 

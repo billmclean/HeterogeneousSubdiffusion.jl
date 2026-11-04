@@ -18,9 +18,10 @@ right corners, and assigns degrees of freedom for the flux and density.
 The `shape` argument can be `Triangular` or `Quadrilateral`,
 and `refshape` is the corresponding `RefTriangle` or `RefQuadrilateral`.
 """
-function setup_FEM(Nx::Int64, Ny::Int64, left::Vec{2}, right::Vec{2},
+function setup_FEM(Nx::Int64, Ny::Int64, 
+                   lower_left::Vec{2}, upper_right::Vec{2},
                    shape, refshape)
-    grid = generate_grid(shape, (Nx, Ny), left, right)
+    grid = generate_grid(shape, (Nx, Ny), lower_left, upper_right)
     boundary = union(getfacetset(grid, "top"),
                  getfacetset(grid, "bottom"),
                  getfacetset(grid, "left"),
