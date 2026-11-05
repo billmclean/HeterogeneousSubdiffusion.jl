@@ -1,6 +1,6 @@
 import HeterogeneousSubdiffusion: Gaussian
 import HeterogeneousSubdiffusion.FEM2D as FEM2D
-#import JLD2: @save
+import JLD2: @save
 using Ferrite, FerriteGmsh
 using Printf
 
@@ -15,7 +15,7 @@ NQ = 10
 
 centre_p₀ = [-1.0, 0.0]
 p₀(x) = Gaussian(x, centre_p₀, 0.4)
-
+common_range = (0.0, p₀(centre_p₀))
 
 function assembled_matrix(z, dh, ch,
                          flux_cellvalues, density_cellvalues)
@@ -32,6 +32,8 @@ U = FEM2D.compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
 flux_range, density_range = FEM2D.dof_ranges(dh)
 elapsed = time() - start
 @printf("Finite element scheme took %g seconds", elapsed)
+
+@save "output/figure2.jld2" dh U t common_range
 
 for k in eachindex(t)
     VTKGridFile("output/figure2_FE_$(k-1)", dh) do vtk
