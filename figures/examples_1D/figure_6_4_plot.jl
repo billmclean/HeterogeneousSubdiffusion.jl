@@ -2,7 +2,7 @@ using JLD2
 
 include("compare_1D_solutions.jl")
 
-@load "figure2_results.jld2" point density x x_mid P t J flux
+@load "output/figure_6_4_results.jld2" point density x x_mid P t J
 
 N = length(point)
 fmt_density = ["o", "+", "x"]
@@ -10,5 +10,5 @@ fmt_flux = ["o", "+", "x"]
 fmt_PJ = ["-", "-", "-"]
 
 compare_1D_solutions(N, vec(point), density, fmt_density, flux, fmt_flux,
-                      x, P, J, fmt_PJ, t, 2)
+                      x, P, J, fmt_PJ, t, 4)
 

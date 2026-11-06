@@ -25,7 +25,7 @@ function print_row(row, Nₓ, Nw_, Δt, save_density)
         xx = range(0, L, 201)
         yy = p.(xx, snapshot[1])
         point = lat.point
-        @save "output/table2_plot_$row.jld2" xx yy point density
+        @save "output/table_6_2_$row.jld2" xx yy point density
     end
     err_density = maximum(abs, density[:,1] - p.(lat.point[1,:], snapshot[1]))
     x = Float64[ n*h for n = 1:Nₓ-1 ]

@@ -1,4 +1,4 @@
-import HeterogeneousSubdiffusion: OVecF64, dimple
+import HeterogeneousSubdiffusion: OVecF64
 import HeterogeneousSubdiffusion.RandomWalk as RW
 import HeterogeneousSubdiffusion.FEM1D as FEM1D
 import JLD2: @save
@@ -8,6 +8,7 @@ dim = 1
 N = 20
 L = 1.0
 R = 8
+
 walkers_per_lattice_point = 50_000
 Nw = N * walkers_per_lattice_point
 snapshot = [0.1, 1.0, 10.0]
@@ -17,10 +18,7 @@ println("$N lattice points and $Nw random walkers")
 nt = Threads.nthreads()
 println("$R realisations on $nt threads")
 
-centre = 0.5
-minval = 0.5
-width = 0.05
-α(x) = dimple(x, centre; minval=minval, width=width)
+α(x) = (x < L/2 ? 0.6 : 1.0)
 κₚ(x) = 0.1
 κⱼ(x) = 1.0
 h = L / N
@@ -51,5 +49,5 @@ t = snapshot
 J, P = FEM1D.compute_solution(t, x, α.(x_mid), κⱼ.(x_mid), κₚ.(x_mid), P₀, NQ)
 
 point = lat.point
-@save "figure3_results.jld2" point density x x_mid P t J flux centre minval width
+@save "output/figure_6_2_results.jld2" point density x x_mid P t J flux
 

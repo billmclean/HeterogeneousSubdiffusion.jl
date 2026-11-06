@@ -54,5 +54,5 @@ J, P = FEM1D.compute_solution(t, x, α.(x_mid), κⱼ.(x_mid), κₚ.(x_mid), P�
                               
 
 point = lat.point
-@save "figure5_results.jld2" point density x x_mid P J t flux
+@save "output/figure_6_5_results.jld2" point density x x_mid P J t flux
 

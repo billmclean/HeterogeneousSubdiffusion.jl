@@ -5,11 +5,12 @@ import JLD2: @save
 import Printf: @printf
 
 dim = 1
-N = 15 # must be an odd number
+N = 20
 L = 1.0
 R = 8
 
-Nw = 1_000_000
+walkers_per_lattice_point = 50_000
+Nw = N * walkers_per_lattice_point
 snapshot = [0.1, 1.0, 10.0]
 Δt = [0.05, 0.1, 0.5]
 lat = RW.Lattice([N], [L])
@@ -17,8 +18,8 @@ println("$N lattice points and $Nw random walkers")
 nt = Threads.nthreads()
 println("$R realisations on $nt threads")
 
-α(x) = 0.6 + 0.15x
-κₚ(x) = 0.1
+α(x) = 0.6
+κₚ(x) = (x < L/2 ? 0.1 : 0.5)
 κⱼ(x) = 1.0
 h = L / N
 τ = h^2
@@ -27,9 +28,8 @@ b(x) = (τ / (2 * dim * κₚ(x)))^(1/α(x))
 α_lat = α.(lat.point)[:]
 κₚ_lat = κₚ.(lat.point)[:]
 b_lat = b.(lat.point)[:]
-initial_state = zeros(Int64, Nw)
-middle = (N + 1) ÷ 2
-fill!(initial_state, middle) # all walkers start in the middle cell
+
+initial_state = RW.uniform(Nw, lat)
 W_samples, X_samples, Nw = RW.realisations(R, initial_state, 
                                            snapshot, Δt, lat, α_lat, b_lat)
 density, std_err = RW.expectation(W_samples, Nw, lat)
@@ -41,9 +41,7 @@ N_FEM = N
 x = OVecF64(collect(range(0, L, N_FEM+1)), 0:N_FEM)
 h = x[1:N_FEM] - x[0:N_FEM-1]
 x_mid = x[0:N_FEM-1] + h/2
-P₀ = zeros(N_FEM)
-middle = (N_FEM + 1) ÷ 2
-P₀[middle] = L / h[middle]
+P₀ = ones(N_FEM)
 NQ = 10
 println("$N_FEM finite elements")
 println("$NQ quadrature points for the inverse Laplace transform")
@@ -51,5 +49,5 @@ t = snapshot
 J, P = FEM1D.compute_solution(t, x, α.(x_mid), κⱼ.(x_mid), κₚ.(x_mid), P₀, NQ)
 
 point = lat.point
-@save "figure1_results.jld2" point density x x_mid P J t flux
+@save "output/figure_6_4_results.jld2" point density x x_mid P t J flux
 

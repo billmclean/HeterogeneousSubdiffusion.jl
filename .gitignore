@@ -32,3 +32,4 @@ JuliaLocalPreferences.toml
 *.vtu
 *.png
 *.pdf
+*.msh

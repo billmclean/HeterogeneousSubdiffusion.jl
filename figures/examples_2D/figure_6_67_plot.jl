@@ -2,7 +2,7 @@ using Ferrite, FerriteViz
 using CairoMakie
 using JLD2
 
-@load "output/figure1.jld2" snapshot dh_FE U_FE dh_MC U_MC common_range
+@load "output/figure_6_67.jld2" snapshot dh_FE U_FE dh_MC U_MC common_range
 
 fig = []
 for k in eachindex(snapshot)
@@ -17,6 +17,6 @@ for k in eachindex(snapshot)
                                     colorrange=common_range, colormap=:jet1)
     p_MC.rasterize = 4
     Colorbar(fig[k][1,3], p_MC)
-    save("output/figure1_$k.pdf", fig[k])
+    save("output/figure_6_67_$k.pdf", fig[k])
 end
 

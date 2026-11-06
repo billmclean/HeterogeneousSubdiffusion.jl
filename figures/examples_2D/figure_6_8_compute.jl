@@ -4,6 +4,10 @@ import JLD2: @save
 using Ferrite, FerriteGmsh
 using Printf
 
+if !isfile("output/circle_in_ellipse.msh")
+    `bash geo2msh.sh`
+end
+
 grid = togrid("circle_in_ellipse.msh")
 boundary = getfacetset(grid, "Gamma")
 
@@ -33,10 +37,10 @@ flux_range, density_range = FEM2D.dof_ranges(dh)
 elapsed = time() - start
 @printf("Finite element scheme took %g seconds", elapsed)
 
-@save "output/figure2.jld2" dh U t common_range
+@save "output/figure_6_8.jld2" dh U t common_range
 
 for k in eachindex(t)
-    VTKGridFile("output/figure2_FE_$(k-1)", dh) do vtk
+    VTKGridFile("output/figure_6_8_FE_$(k-1)", dh) do vtk
         write_solution(vtk, dh, U[:,k])
     end
 end

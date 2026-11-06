@@ -3,7 +3,7 @@ using Ferrite, FerriteViz
 using CairoMakie
 using JLD2
 
-@load "output/figure2.jld2" dh U t common_range
+@load "output/figure_6_8.jld2" dh U t common_range
 
 
 dh_density = DofHandler(dh.grid)
@@ -24,6 +24,6 @@ for n in eachindex(t)
     p_surf = surfaceplot!(ax, ds_density; colorrange=common_range, 
                           colormap=:jet1)
     p_surf.rasterize = 4
-    save("output/figure2_$n.pdf", fig[n])
+    save("output/figure_6_8_$n.pdf", fig[n])
 end
 

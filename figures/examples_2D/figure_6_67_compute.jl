@@ -95,4 +95,4 @@ for k in eachindex(snapshot)
 end
 
 common_range = (0.0, p₀(centre_p₀))
-@save "output/figure1.jld2" snapshot dh_FE U_FE dh_MC U_MC common_range
+@save "output/figure_6_67.jld2" snapshot dh_FE U_FE dh_MC U_MC common_range

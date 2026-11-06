@@ -2,7 +2,8 @@ using JLD2
 
 include("compare_1D_solutions.jl")
 
-@load "figure3_results.jld2" point density x x_mid P t J flux centre minval width
+@load "output/figure_6_3_results.jld2" point density x x_mid P t J flux 
+@load "output/figure_6_3_results.jld2" centre minval width
 
 N = length(point)
 fmt_density = ["o", "+", "x"]
