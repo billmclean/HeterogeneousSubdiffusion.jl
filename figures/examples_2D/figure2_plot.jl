@@ -21,7 +21,9 @@ for n in eachindex(t)
     ax = Axis3(fig[n][1, 1], azimuth = -3π/8, elevation = 0.4,
                limits=(nothing, nothing, (0, 2)))
 #    ax = Axis3(fig[n][1, 1], azimuth = -3π/8, elevation = 0.4)
-    surfaceplot!(ax, ds_density; colorrange=common_range, colormap=:jet1)
-    save("output/figure2_$n.png", fig[n])
+    p_surf = surfaceplot!(ax, ds_density; colorrange=common_range, 
+                          colormap=:jet1)
+    p_surf.rasterize = 4
+    save("output/figure2_$n.pdf", fig[n])
 end
 
