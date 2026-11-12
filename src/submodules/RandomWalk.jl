@@ -12,46 +12,53 @@ indices of the `k`th lattice point.  The column vector `neighbour[:,k]`
 lists the nearest-neighbours of the `k`th point, with suitable modifications
 to enforce zero-flux boundary conditions in the random walk.
 """
-struct Lattice
-    N::VecI64
-    L::VecF64
+struct Lattice{D}
+    N::Dims{D}
+    L::NTuple{D, Float64}
     point::MatF64
     idx::MatI64
     neighbour::MatI64
 end
 
-function Lattice(N::VecI64, L::VecF64)
-    dim = length(N)
+function Lattice(N::Dims{D}, L::NTuple{D, Float64}) where {D}
     h = L ./ N
     cartesian = CartesianIndices(Tuple(N))
     linear = LinearIndices(Tuple(N))
     npoints = length(cartesian)
-    point = MatF64(undef, dim, npoints)
-    idx = MatI64(undef, dim, npoints)
-    for (k, a) in enumerate(cartesian), i in 1:dim
+    point = MatF64(undef, D, npoints)
+    idx = MatI64(undef, D, npoints)
+    for (k, a) in enumerate(cartesian), i in 1:D
         idx[i,k] = a[i]
     end
-    up = VecI64(undef, dim)
-    down = VecI64(undef, dim)
-    neighbour = MatI64(undef, 2dim, npoints)
-    for k = 1:npoints, i = 1:dim
+    neighbour = MatI64(undef, 2D, npoints)
+    for k = 1:npoints, i = 1:D
         if idx[i,k] < N[i]
-            @. up = idx[:,k]
-            up[i] += 1
-            neighbour[2i-1,k] = linear[Tuple(up)...]
+            up = ntuple(D) do j
+                val = idx[j,k]
+                if j == i
+                    val += 1
+                end
+                return val
+            end
+            neighbour[2i-1,k] = linear[up...]
         else
             neighbour[2i-1,k] = k
         end
         if idx[i,k] > 1
-            @. down = idx[:,k]
-            down[i] -= 1
-            neighbour[2i,k] = linear[Tuple(down)...]
+            down = ntuple(D) do j
+                val = idx[j,k]
+                if j == i
+                    val -= 1
+                end
+                return val
+            end
+            neighbour[2i,k] = linear[down...]
         else
             neighbour[2i,k] = k
         end
         point[i,k] = (idx[i,k] - 0.5) * h[i]
     end
-    return Lattice(N, L, point, idx, neighbour)
+    return Lattice{D}(N, L, point, idx, neighbour)
 end
 
 """
@@ -61,8 +68,8 @@ Returns a sample from the Mittag-Leffler waiting time distribution using
 the random number generator `rng`.
 """
 function waiting_time(rng::TaskLocalRNG, α::Float64, b::Float64)
-    U = 1.0 - rand()
-    V = 1.0 - rand()
+    U = 1.0 - rand(rng)
+    V = 1.0 - rand(rng)
     S = max(0.0, sinpi(α) / tanpi(α*V) - cospi(α))
     return -b * log(U) * S^(1/α)
 end
@@ -77,8 +84,8 @@ index of the initial lattice point of the `n`th random walker.  Also,
 Jthe `k`th lattice point (i.e., with coordinates `lat.point[:,k]`).
 """
 function walk!(rng::TaskLocalRNG, W::AMatI64, initial_state::VecI64, 
-               snapshot::VecF64, lat::Lattice, 
-               α_lat::VecF64, b_lat::VecF64)
+               snapshot::VecF64, lat::Lattice{D}, 
+               α_lat::VecF64, b_lat::VecF64) where {D}
     (; neighbour) = lat
     two_dim = size(neighbour, 1)
     M = length(snapshot)
@@ -110,8 +117,8 @@ Generalised version that incorporates transit probabilities.
 point `k` to lattice point `neighbour[j,k]` if `j`th neighbour is chosen.
 """
 function walk!(rng::TaskLocalRNG, W::AMatI64, initial_state::VecI64, 
-               snapshot::VecF64, lat::Lattice, 
-               α_lat::VecF64, b_lat::VecF64, Q_lat::MatF64)
+               snapshot::VecF64, lat::Lattice{D}, 
+               α_lat::VecF64, b_lat::VecF64, Q_lat::MatF64) where {D}
     (; neighbour) = lat
     two_dim = size(neighbour, 1)
     M = length(snapshot)
@@ -125,7 +132,7 @@ function walk!(rng::TaskLocalRNG, W::AMatI64, initial_state::VecI64,
             j = rand(rng, 1:two_dim)
             k′ = neighbour[j,k]
             if k′ ≠ k
-                if rand(rng) < Q[j,k]
+                if rand(rng) < Q_lat[j,k]
                     while m ≤ M && snapshot[m] < t
                         W[k,m] += 1
                         m += 1
@@ -147,7 +154,8 @@ the time interval `t[m] - Δt[m]/2 < t < t[m] + Δt[m]/2`.
 """
 function walk!(rng::TaskLocalRNG, V::AMatI64, W::AMatI64, 
                initial_state::VecI64, snapshot::VecF64, Δt::VecF64, 
-               lat::Lattice, α_lat::VecF64, b_lat::VecF64, Q_lat::MatF64)
+               lat::Lattice{D}, α_lat::VecF64, b_lat::VecF64, 
+               Q_lat::MatF64) where {D}
     (; N, neighbour) = lat
     two_dim = size(neighbour, 1)
     if two_dim ≠ 2
@@ -178,7 +186,7 @@ Simplified version for 1D only that assumes `Q(x) = 1` for all `x`.
 """
 function walk!(rng::TaskLocalRNG, V::AMatI64, W::AMatI64, 
                initial_state::VecI64, snapshot::VecF64, Δt::VecF64, 
-               lat::Lattice, α_lat::VecF64, b_lat::VecF64)
+               lat::Lattice{D}, α_lat::VecF64, b_lat::VecF64) where {D}
     (; N, neighbour) = lat
     two_dim = size(neighbour, 1)
     if two_dim ≠ 2
@@ -252,7 +260,7 @@ of the random walk.  For load balancing, choose `R` to be a multiple of
 the number of threads.
 """                      
 function realisations(R::Int64, initial_state::VecI64, snapshot::VecF64, 
-                      lat::Lattice, α_lat::VecF64, b_lat::VecF64)
+                      lat::Lattice{D}, α_lat::VecF64, b_lat::VecF64) where {D}
     (; point, neighbour) = lat
     npoints = size(neighbour, 2)
     W = zeros(Int64, npoints, length(snapshot), R)
@@ -289,8 +297,8 @@ Specialised version for 1D only, that also computes `X_samples` for estimating
 the flux.
 """
 function realisations(R::Int64, initial_state::VecI64, snapshot::VecF64, 
-                      Δt::VecF64, lat::Lattice, α_lat::VecF64, b_lat::VecF64;
-                      Q_lat=zeros(0,0))
+                      Δt::VecF64, lat::Lattice{D}, α_lat::VecF64, b_lat::VecF64;
+                      Q_lat::MatF64=zeros(0, 0)) where {D}
     (; point, neighbour) = lat
     if size(neighbour, 1) ≠ 2
         error("Implemented only for dim = 1")
@@ -338,57 +346,13 @@ function realisations(R::Int64, initial_state::VecI64, snapshot::VecF64,
     return W_samples, X_samples, Nw
 end
 
-
-"""
-    expected_tally(tally)
-
-Returns the expected tally `xtally` and its standard error, computed from
-the realisations stored in `tally`, as returned by `parallel_walk`.
-"""
-function expected_tally(tally::Matrix{VecI64})
-    npoints, nsnapshots = size(tally)
-    xtally = zeros(size(tally))
-    std_err = zeros(size(tally))
-    nt = length(tally[1,1])
-    this_tally = zeros(nt)
-    Nw = zeros(Int64, nsnapshots)
-    for k = 1:npoints, m = 1:nsnapshots
-        this_tally .= tally[k,m]
-        Nw[m] += tally[k,m][1]
-        xtally[k,m] = mean(this_tally)
-        std_err[k,m] = stdm(this_tally, xtally[k,m])
-    end
-    return xtally, std_err
-end
-
-"""
-   normalise!(xtally, std_err, Nw, lat; ∫p₀=1.0)
-
-Rescales the expected tally so that the corresponding piecewise-constant 
-function has the same integral as the initial density `p₀`.  The `std_err`
-is rescaled to match.
-"""
-function normalise!(xtally::MatF64, std_err::MatF64, Nw::Int64, 
-                           lat::Lattice; ∫p₀=1.0)
-    (; N, L, point) = lat
-    npoints, nsnapshots = size(xtally)
-    cell_measure = prod(L ./ N)
-    scale_factor = ∫p₀ / (Nw * cell_measure)
-    for m = 1:nsnapshots
-        for k = 1:npoints
-            xtally[k,m]  *= scale_factor
-            std_err[k,m] *= scale_factor 
-        end
-    end
-end
-
 """
     assign_points(p₀, Nw, lat)
 
 Assigns approximately `Nw` random walkers to the points in the lattice `lat`, 
 in proportion to the initial density `p_0(x)`.
 """
-function assign_points(p₀::Function, Nw::Int64, lat::Lattice)
+function assign_points(p₀::Function, Nw::Int64, lat::Lattice{D}) where {D}
     (; N, L, point) = lat
     dim, npoints = size(point)
     cell_measure = prod(L ./ N)
@@ -412,17 +376,17 @@ function assign_points(p₀::Function, Nw::Int64, lat::Lattice)
     return initial_state, ∫p₀
 end
 
-function transit_probabilities(κⱼ, θ::VecF64, lat::Lattice)
+function transit_probabilities(κⱼ::Vector{Function}, θ::VecF64, 
+                               lat::Lattice{D}) where {D}
     (; L, N, point, neighbour) = lat
     h = L ./ N
-    dim = size(point, 1)
     npoints = size(point, 2)
-    x = zeros(dim)
-    Q = zeros(2dim, npoints)
+    x = zeros(D)
+    Q = zeros(2D, npoints)
     for k = 1:npoints
         x .= point[:,k]
         j = 1
-        for i = 1:dim
+        for i = 1:D
             x[i] += h[i]/2
             Q[j,k] = 1 / (θ[i] * κⱼ[i](x))
             j += 1
@@ -469,7 +433,7 @@ This version rescales `density` and `std_err` so that the former
 integrates to `∫p₀`.
 """
 function expectation(W_samples::Matrix{VecI64}, Nw::Int64, 
-                  lat::Lattice; ∫p₀=1.0)
+                     lat::Lattice{D}; ∫p₀=1.0) where {D}
     (; N, L) = lat
     density, std_err = expectation(W_samples)
     npoints, nsnapshots = size(density)
@@ -502,7 +466,7 @@ end
 Constructs an initial state with equal numbers of random walkers at each
 lattice point.
 """
-function uniform(Nw::Int64, lat::Lattice)
+function uniform(Nw::Int64, lat::Lattice{D}) where {D}
     N = prod(lat.N)
     d, r = divrem(Nw, N)
     if r ≠ 0
@@ -517,7 +481,7 @@ function uniform(Nw::Int64, lat::Lattice)
     return initial_state    
 end
 
-function L2_error(density::VecF64, p::VecF64, lat::Lattice)
+function L2_error(density::VecF64, p::VecF64, lat::Lattice{D}) where {D}
     (; N, L, point) = lat
     npoints = length(point)
     cell_measure = prod(L ./ N)
