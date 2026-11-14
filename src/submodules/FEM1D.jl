@@ -13,8 +13,7 @@ import LinearAlgebra: lu!, ldiv!
 Computes the points `z[n]` and weights `w[n]` for the quadrature approximation
 to the contour integral in the Laplace inversion formula at time `t`.  
 """
-function contour_quadrature_rule!(z::OVecC64{AA}, w::OVecC64{AA}, 
-                                  t::Float64) where {AA}
+function contour_quadrature_rule!(z::OVecC64, w::OVecC64, t::Float64)
     NQ = lastindex(z)
     δ = 1.17210423
     Δξ = 1.08179214 / NQ

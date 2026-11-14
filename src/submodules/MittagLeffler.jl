@@ -74,7 +74,7 @@ end
 
 Construct quadrature sum using an optimised parabolic contour.
 """
-function QSumP(::Type{T}, N) where T <: AbstractFloat
+function QSumP(::Type{T}, N::Int64) where T <: AbstractFloat
     fN = convert(T, N)
     h = 3 / fN
     μ = π * fN / 12
@@ -143,7 +143,7 @@ end
 function mlfunc(α::T, β::T, z::Complex{T}, 
                 qs::QSum{T}, sep::T) where T <: AbstractFloat
     w, C, A = qs.w, qs.C, qs.A
-    N = axes(w, 1)[end]
+    N = lastindex(w)
     m = ceil(Int64, α)
     fm = ceil(α)
     r, θ = abs(z), angle(z)
@@ -158,7 +158,7 @@ function mlfunc(α::T, β::T, z::Complex{T},
             Eαβ = A * s
         else
             γ = r^(1/α) * exp(Complex(zero(T), θ/α))
-            s = C[0] * f(α, β, w[0], z, sep)
+            s = C[0] * f1(α, β, w[0], z, sep)
             for n = 1:N
                 s += (        C[n] * f1(α, β, w[n], z, sep)
                       + conj(C[n]) * f1(α, β, conj(w[n]), z, sep) )

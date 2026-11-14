@@ -231,8 +231,8 @@ function compute_solution(dh, ch, flux_cellvalues, density_cellvalues,
     ndofs_flux = length(flux_range)
     ndofs_density = length(density_range)
     D = A[density_range, density_range]
-    RHS_matrix = [spzeros(ndofs_flux, ndofs(dh))
-                  spzeros(ndofs_density,ndofs_flux) D]
+    RHS_matrix = [spzeros(ComplexF64, ndofs_flux, ndofs(dh))
+                  spzeros(ComplexF64, ndofs_density,ndofs_flux) D]
     RHS = zeros(ComplexF64, ndofs(dh))
     mul!(RHS, RHS_matrix, U₀)
     U = zeros(ndofs(dh), Nₜ)
