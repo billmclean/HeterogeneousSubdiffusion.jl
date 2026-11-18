@@ -4,7 +4,7 @@ Functions implementing the mixed finite element solver for 1D problems.
 module FEM1D
 
 import ..OVecC64, ..AVecC64, ..VecF64, ..VecI64, ..AVecF64, ..OVecF64, 
-       ..TridiagC64, ..AMatF64, ..OMatC64
+       ..TridiagC64, ..AMatF64, ..OMatC64, ..OffsetVector
 import LinearAlgebra: lu!, ldiv!
 
 """
@@ -134,7 +134,7 @@ argument must satisfy `0 ≤ wobble < 1/4`.  Setting `wobble = 0` results in a
 uniform mesh.
 """
 function wobbly_grid(Nₓ::Int64, L::Float64, wobble::Float64)
-    x = OVecF64(undef, 0:Nₓ)
+    x = OffsetVector{Float64}(undef, 0:Nₓ)
     @assert 0 ≤ wobble < 1/4
     x[0] = 0.0
     x[Nₓ] = L

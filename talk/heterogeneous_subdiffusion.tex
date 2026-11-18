@@ -1,0 +1,118 @@
+\documentclass{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{calc,angles}
+\usetheme{default}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\bs}[1]{\boldsymbol{#1}}
+\newcommand{\RT}{\operatorname{RT}}
+\newcommand{\vecspan}{\operatorname{span}}
+\renewcommand{\div}{\operatorname{div}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\title{Heterogeneous Subdiffusion}
+\author{William McLean}
+\date{\today}
+
+\begin{document}
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}{Triangular element $K$}
+\begin{center}
+\begin{tikzpicture}[scale=2.0]
+\pgfmathsetmacro{\nl}{0.5};
+\coordinate (A1) at (1, 0);
+\coordinate (A2) at (0, 1);
+\coordinate (A3) at (-0.5, -0.25);
+\fill (A1) circle(0.5pt);
+\fill (A2) circle(0.5pt);
+\fill (A3) circle(0.5pt);
+\node[right] at (A1) {$\bs{a}_1$};
+\node[above] at (A2) {$\bs{a}_2$};
+\node[below left] at (A3) {$\bs{a}_3$};
+\path[draw] (A1) -- (A2) -- (A3) -- cycle;
+\coordinate (M1) at ($(A2)!0.5!(A3)$);
+\draw[->] (M1) -- ($(M1)!\nl cm!-90:(A3)$) node[left] {$\bs{n}_1$};
+\coordinate (M2) at ($(A3)!0.5!(A1)$);
+\draw[->] (M2) -- ($(M2)!\nl cm!-90:(A1)$) node[below right] {$\bs{n}_2$};
+\coordinate (M3) at ($(A1)!0.5!(A2)$);
+\draw[->] (M3) -- ($(M3)!\nl cm!-90:(A2)$) node[above right] {$\bs{n}_3$};
+\begin{scope}[shift={(-1.8,-2)}]
+\coordinate (A1) at (1, 0);
+\coordinate (A2) at (0, 1);
+\coordinate (A3) at (-0.5, -0.25);
+\path[draw] (A3) -- (A1) -- (A2);
+\path[draw, blue] (A2) -- (A3);
+\node[left, blue] at ($(A2)!0.5!(A3)$) {$F_1$};
+\coordinate (P1) at ($(A2)!(A1)!(A3)$);
+\draw[red] (A1) -- (P1);
+\pic[draw, red, angle radius=2mm] {right angle = A2--P1--A1};
+\node[below,red] at ($(A1)!0.7!(P1)$) {$h_1$};
+\end{scope}
+\begin{scope}[shift={(0,-2)}]
+\coordinate (A1) at (1, 0);
+\coordinate (A2) at (0, 1);
+\coordinate (A3) at (-0.5, -0.25);
+\path[draw] (A1) -- (A2) -- (A3);
+\path[draw, blue] (A3) -- (A1);
+\node[below, blue] at ($(A3)!0.5!(A1)$) {$F_2$};
+\coordinate (P2) at ($(A3)!(A2)!(A1)$);
+\draw[red] (A2) -- (P2);
+\pic[draw, red, angle radius=2mm] {right angle = A3--P2--A2};
+\node[right,red] at ($(A2)!0.6!(P2)$) {$h_2$};
+\end{scope}
+\begin{scope}[shift={(1.8,-2)}]
+\coordinate (A1) at (1, 0);
+\coordinate (A2) at (0, 1);
+\coordinate (A3) at (-0.5, -0.25);
+\path[draw] (A2) -- (A3) -- (A1);
+\path[draw, blue] (A1) -- (A2);
+\node[above right, blue] at ($(A1)!0.5!(A2)$) {$F_3$};
+\coordinate (P3) at ($(A1)!(A3)!(A2)$);
+\draw[red] (A3) -- (P3);
+\pic[draw, red, angle radius=2mm] {right angle = A1--P3--A3};
+\node[below right,red] at ($(A3)!0.6!(P3)$) {$h_3$};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}{Barycentric coordinates}
+Implicit definition for $\bs{x}=(x_1,x_2)\in\mathbb{R}^2$.
+\begin{align*}
+\bs{x}&=\lambda_1\bs{a}_1+\lambda_2\bs{a}_2+\lambda_3\bs{a}_3,\\
+1&=\lambda_1+\lambda_2+\lambda_3.
+\end{align*}
+Explicit representation.
+\[
+\lambda_j(\bs{x})=1-\frac{\bs{n}_j\cdot(\bs{x}-\bs{a}_j)}{h_j}.
+\]
+Gradient of $\lambda_j$.
+\[
+\nabla\lambda_j(\bs{x})=-\frac{\bs{n}_j}{h_j}.
+\]
+\end{frame}
+
+\begin{frame}{Lowest-order triangular Raviart--Thomas elements}
+Element basis vector field for~$K$.
+\[
+\bs{\phi}_j(\bs{x})=\frac{\bs{x}-\bs{a}_j}{h_j},\qquad j\in\{1,2,3\}.
+\]
+Element space.
+\[
+\RT_0(K)=\vecspan\{\bs{\phi_1}, \bs{\phi}_2, \bs{\phi}_3\}.
+\]
+Global space
+\[
+\RT_0(\mathcal{T}_h)=\{\,\bs{v}\in H(\div;\Omega):
+    \text{$\bs{v}|_{K}\in\RT_0(K)$ for all $K\in\mathcal{T}_h$}\,\}.
+\]
+Three local degrees of freedom
+\[
+\int_{F_j}\bs{v}\cdot\bs{n}_j=\text{flux of $\bs{v}$ through $F_j$}.
+\]
+\end{frame}
+\end{document}
