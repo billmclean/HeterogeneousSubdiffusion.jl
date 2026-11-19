@@ -8,7 +8,9 @@
 \newcommand{\bs}[1]{\boldsymbol{#1}}
 \newcommand{\RT}{\operatorname{RT}}
 \newcommand{\vecspan}{\operatorname{span}}
+\newcommand{\len}{\operatorname{len}}
 \renewcommand{\div}{\operatorname{div}}
+\newcommand{\ud}{\mathrm{d}}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \title{Heterogeneous Subdiffusion}
@@ -18,6 +20,100 @@
 \begin{document}
 \begin{frame}
 \titlepage
+\end{frame}
+
+\begin{frame}{Fractional diffusion equation(s)}
+Seek $p=p(x,t)$ satisfying
+\begin{equation}
+\frac{\partial p}{\partial t}-\frac{\partial^2}{\partial x^2}\bigl(
+    \partial_t^{1-\alpha(x)}p\bigr)=0.
+\end{equation}
+Riemann--Liouville fractional derivative
+\[
+\partial_t^{1-\alpha(x)}p=\frac{\partial}{\partial t}\mathcal{I}^{\alpha(x)}p.
+\]
+Fractional integral
+\[
+\mathcal{I}^{\alpha(x)}p=\int_0^t
+    \frac{(t-s)^{\alpha(x)-1}}{\Gamma\bigl(\alpha(x)\bigr)}\,p(x,s)\,\ud s.
+\]
+\end{frame}
+
+\begin{frame}{Alternative form for constant $\alpha$}
+Since
+\[
+\frac{\partial}{\partial x}\,\partial_t^{1-\alpha}
+    =\partial_t^{1-\alpha}\,\frac{\partial}{\partial x}
+\]
+we have
+\[
+\frac{\partial p}{\partial t}-\frac{\partial^2}{\partial x^2}\bigl(
+    \partial_t^{1-\alpha(x)}p\bigr)=0
+\quad\text{iff}\quad
+{}^{\mathrm{C}}\partial_t^\alpha p-\frac{\partial^2p}{\partial x^2}=0,
+\]
+where the Caputo fractional derivative is defined by
+\[
+\qquad{}^{\mathrm{C}}\partial_t^\alpha p=\mathcal{I}^{1-\alpha}
+    \frac{\partial p}{\partial t}.
+\]
+\end{frame}
+
+\begin{frame}{Piecewise vector fields}
+\[
+\bs{v}(\bs{x})=\begin{cases}
+    \bs{v}_{\Omega_1}(\bs{x})&\text{$\bs{x}\in\Omega_1$,}\\
+    \bs{v}_{\Omega_2}(\bs{x})&\text{$\bs{x}\in\Omega_2$.}
+\end{cases}
+\]
+\vfill
+\begin{center}
+\begin{tikzpicture}[scale=0.6]
+%\draw[help lines] grid (10,5);
+\coordinate (P1) at (2, 1);
+\coordinate (P2) at (6, 1.1);
+\coordinate (P3) at (9, 3);
+\coordinate (P4) at (7, 4.1);
+\coordinate (P5) at (3, 4.3);
+\coordinate (P6) at (1, 2.5);
+\draw[blue] plot [smooth cycle, tension=1] coordinates
+    {(P1) (P2) (P3) (P4) (P5) (P6)};
+\coordinate (P7) at (4, 2.5);
+\draw[red] plot [smooth, tension=1] coordinates {(P2) (P7) (P5)};
+\node[blue] at (2,2) {$\Omega_1$};
+\node[blue] at (7,3) {$\Omega_2$};
+\node[red, above right] at (P7) {$\Gamma$};
+\node[blue] at (12,2.5) {$\Omega=\Omega_1\cup\Gamma\cup\Omega_2$};
+\end{tikzpicture}
+\end{center}
+\vfill
+Unit normal on the interface:
+\[
+\bs{n}_\Gamma(\bs{x})=\bs{n}_{\Omega_1}(\bs{x})=-\bs{n}_{\Omega_2}(\bs{x})
+\quad\text{for $\bs{x}\in\Gamma$.}
+\]
+\end{frame}
+
+\begin{frame}
+For $w\in C^\infty_{\text{comp}}(\Omega)$,
+\begin{align*}
+\int_\Omega(\nabla\cdot\bs{v})w&=-\int_\Omega\bs{v}\cdot\nabla w
+=-\int_{\Omega_1}\bs{v}_{\Omega_1}\cdot\nabla w
+-\int_{\Omega_2}\bs{v}_{\Omega_2}\cdot\nabla w\\
+&=\int_{\Omega_1}\bigl[(\nabla\cdot\bs{v}_{\Omega_1})w
+    -\nabla\cdot(\bs{v}_{\Omega_1}w)\bigr]\\
+&\qquad{}+\int_{\Omega_2}\bigl[(\nabla\cdot\bs{v}_{\Omega_2})w
+    -\nabla\cdot(\bs{v}_{\Omega_2}w)\bigr]\\
+&=\int_{\Omega_1}(\nabla\cdot\bs{v}_{\Omega_1})w
+    +\int_{\Omega_2}(\nabla\cdot\bs{v}_{\Omega_2})w\\
+&\qquad{}-\int_\Gamma\bs{n}_\Gamma\cdot
+    (\bs{v}_{\Omega_1}-\bs{v}_{\Omega_2})\,w.
+\end{align*}
+Thus, $\nabla\cdot\bs{v}\in L^2(\Omega)$ iff
+\[
+\bs{n}_\Gamma\cdot\bs{v}_{\Omega_1}=\bs{n}_\Gamma\cdot\bs{v}_{\Omega_1}
+\quad\text{on $\Gamma$.}
+\]
 \end{frame}
 
 \begin{frame}{Triangular element $K$}
@@ -99,20 +195,28 @@ Gradient of $\lambda_j$.
 \begin{frame}{Lowest-order triangular Raviart--Thomas elements}
 Element basis vector field for~$K$.
 \[
-\bs{\phi}_j(\bs{x})=\frac{\bs{x}-\bs{a}_j}{h_j},\qquad j\in\{1,2,3\}.
+\bs{\phi}_j(\bs{x})=\frac{\bs{x}-\bs{a}_j}{h_j\len(F_j)},\qquad j\in\{1,2,3\}.
+\]
+Divergence:
+\[
+\nabla\cdot\bs{\phi}_j(\bs{x})=\frac{2}{h_j\len(F_j)}.
+\]
+Normalisation:
+\[
+\int_{F_j}\bs{\phi}_i\cdot\bs{n}_j=\text{flux of $\bs{\phi}_i$ through $F_j$}
+    =\delta_{ij}.
 \]
 Element space.
 \[
 \RT_0(K)=\vecspan\{\bs{\phi_1}, \bs{\phi}_2, \bs{\phi}_3\}.
 \]
+\end{frame}
+
+\begin{frame}
 Global space
 \[
 \RT_0(\mathcal{T}_h)=\{\,\bs{v}\in H(\div;\Omega):
     \text{$\bs{v}|_{K}\in\RT_0(K)$ for all $K\in\mathcal{T}_h$}\,\}.
-\]
-Three local degrees of freedom
-\[
-\int_{F_j}\bs{v}\cdot\bs{n}_j=\text{flux of $\bs{v}$ through $F_j$}.
 \]
 \end{frame}
 \end{document}
