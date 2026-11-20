@@ -11,9 +11,13 @@
 \newcommand{\len}{\operatorname{len}}
 \renewcommand{\div}{\operatorname{div}}
 \newcommand{\ud}{\mathrm{d}}
+\newcommand{\flux}{\bs{\mathsf{j}}}
+\newcommand{\kappaj}{\bs{\kappa}_{\flux}}
+\newcommand{\kappap}{\kappa_p}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\title{Heterogeneous Subdiffusion}
+\title{A Mixed Finite Element Method\\
+for Heterogeneous Subdiffusion}
 \author{William McLean}
 \date{\today}
 
@@ -24,14 +28,20 @@
 
 \begin{frame}{Fractional diffusion equation(s)}
 Seek $p=p(x,t)$ satisfying
-\begin{equation}
+\begin{equation}\label{eq: fractional diffusion}
 \frac{\partial p}{\partial t}-\frac{\partial^2}{\partial x^2}\bigl(
-    \partial_t^{1-\alpha(x)}p\bigr)=0.
+    \partial_t^{1-\alpha(x)}p\bigr)=0,
 \end{equation}
+assuming
+\[
+0<\alpha(x)\le1.
+\]
+\vfill
 Riemann--Liouville fractional derivative
 \[
 \partial_t^{1-\alpha(x)}p=\frac{\partial}{\partial t}\mathcal{I}^{\alpha(x)}p.
 \]
+\vfill
 Fractional integral
 \[
 \mathcal{I}^{\alpha(x)}p=\int_0^t
@@ -40,15 +50,15 @@ Fractional integral
 \end{frame}
 
 \begin{frame}{Alternative form for constant $\alpha$}
-Since
+If $\alpha=\text{const}$, then
 \[
 \frac{\partial}{\partial x}\,\partial_t^{1-\alpha}
     =\partial_t^{1-\alpha}\,\frac{\partial}{\partial x}
 \]
-we have
+so
 \[
 \frac{\partial p}{\partial t}-\frac{\partial^2}{\partial x^2}\bigl(
-    \partial_t^{1-\alpha(x)}p\bigr)=0
+    \partial_t^{1-\alpha}p\bigr)=0
 \quad\text{iff}\quad
 {}^{\mathrm{C}}\partial_t^\alpha p-\frac{\partial^2p}{\partial x^2}=0,
 \]
@@ -56,6 +66,83 @@ where the Caputo fractional derivative is defined by
 \[
 \qquad{}^{\mathrm{C}}\partial_t^\alpha p=\mathcal{I}^{1-\alpha}
     \frac{\partial p}{\partial t}.
+\]
+But if $\alpha=\alpha(x)$ then $\partial/\partial x$ no longer commutes
+with $\partial_t^{1-\alpha(x)}$, and \eqref{eq: fractional diffusion} is
+not equivalent to
+\[
+{}^{\mathrm{C}}\partial_t^{\alpha(x)} p-\frac{\partial^2p}{\partial x^2}=0.
+\]
+\end{frame}
+
+\begin{frame}{Outline}
+\tableofcontents
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{A coupled system}
+\begin{frame}{A coupled system}
+Consider
+\begin{equation}\label{eq: system}
+\begin{aligned}
+\kappaj(\bs{x})\,\flux+\nabla\bigl(\kappap(\bs{x})\partial_t^{1-\alpha(\bs{x})}
+    \bigr)&=\bs{0},\\
+\frac{\partial p}{\partial t}+\nabla\cdot\flux&=0,
+\end{aligned}
+\end{equation}
+for $\bs{x}\in\Omega\subseteq\mathbb{R}^d$ and $0<t<\infty$.
+\vfill
+Classical Fickian diffusion
+\[
+\flux=-\bs{D}\nabla p
+\]
+is the special case
+\[
+\alpha(\bs{x})\equiv1,\quad\kappap(\bs{x})\equiv\text{const},\quad
+\bs{D}(\bs{x})=\kappap\kappaj(\bs{x})^{-1}.
+\]
+\end{frame}
+
+\begin{frame}{Initial-boundary value problem}
+For given $p_0$, require
+\[
+\begin{aligned}
+p&=p_0(x)&&\text{for $x\in\Omega$ when $t=0$,}\\
+\bs{n}\cdot\flux&=0&&\text{for $x\in\partial\Omega$ and $0<t<\infty$.}
+\end{aligned}
+\]
+\vfill
+Integration by parts:
+\[
+\int_\Omega(\nabla w)\cdot\bs{v}=-\int_\Omega w\,\nabla\cdot v
+\quad\text{provided $\bs{n}\cdot\bs{v}=0$ on $\partial\Omega$.}
+\]
+\vfill
+Weak formulation:
+\begin{align*}
+\int_\Omega\kappaj\,\flux\cdot\bs{v}
+    -\int_\Omega\kappap\partial_t^{1-\alpha}p\,\nabla\cdot\bs{v}&=0,\\
+\int_\Omega\frac{\partial p}{\partial t}\,w
+    +\int_\Omega(\nabla\cdot\flux)\,w&=0.
+\end{align*}
+\end{frame}
+
+\begin{frame}{Function spaces}
+Natural to seek
+\[
+p:[0,\infty)\to W
+\quad\text{and}\quad
+\flux:(0,\infty)\to\bs{V}
+\]
+where
+\[
+W=L^2(\Omega)\quad\text{and}\quad
+\bs{V}=\{\,\bs{v}\in\bs{H}(\div;\Omega):
+    \text{$\bs{n}\cdot\bs{v}=0$ on $\partial\Omega$}\,\}.
+\]
+Here,
+\[
+\bs{H}(\div;\Omega)=\{\,\bs{v}\in\bs{L}^2(\Omega):\div\bs{v}\in L^2(\Omega)\,\}.
 \]
 \end{frame}
 
@@ -212,11 +299,54 @@ Element space.
 \]
 \end{frame}
 
-\begin{frame}
-Global space
+\begin{frame}{Global basis functions}
+Triangulation $\mathcal{T}_h=\{K\}$ of~$\Omega$.
+\vfill
+\begin{center}
+\begin{tikzpicture}
+%\draw[help lines] grid (8,3);
+\coordinate (A1) at (1,1);
+\coordinate (A2) at (4,0);
+\coordinate (A3) at (3,3);
+\coordinate (A4) at (7,2);
+\draw (A2) -- (A1) -- (A3);
+\draw (A2) -- (A4) -- (A3);
+\draw[blue] (A2) -- (A3);
+\node[blue, right] at ($(A2)!0.5!(A3)$) {$F$};
+\node at (2.5, 1.5) {$K^-$};
+\node at (5, 1.5) {$K^+$};
+\node[left] at (A1) {$\bs{a}^{K^-}_i$};
+\node[right] at (A4) {$\bs{a}^{K^+}_j$};
+\end{tikzpicture}
+\end{center}
+\vfill
+For each interior facet (edge) $F$ define the basis
+function~$\bs{\phi}_F\in \RT_0(\mathcal{T}_h)$ by
+\[
+\bs{\phi}(\bs{x})=\begin{cases}
+    \bs{\phi}^{K^-}_i(\bs{x})&\text{for $\bs{x}\in K^-$,}\\
+    -\bs{\phi}^{K^+}_j(\bs{x})&\text{for $\bs{x}\in K^+$,}\\
+    \bs{0}&\text{otherwise.}
+\end{cases}
+\]
+\end{frame}
+
+\begin{frame}{Finite element spaces}
+Global Raviart--Thomas space
 \[
 \RT_0(\mathcal{T}_h)=\{\,\bs{v}\in H(\div;\Omega):
     \text{$\bs{v}|_{K}\in\RT_0(K)$ for all $K\in\mathcal{T}_h$}\,\}.
 \]
+\vfill
+Define
+\begin{align*}
+\bs{V}_h&=\{\,\bs{v}\in\RT_0(\mathcal{T}_h):
+    \text{$\bs{n}\cdot\bs{v}=0$ on $\partial\Omega$}\,\},\\
+W_h&=\{\,w:\text{$w|_K$ is constant for each $K\in\mathcal{T}_h$}\,\}.
+\end{align*}
+
+
 \end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \end{document}
