@@ -6,8 +6,8 @@ using Ferrite, FerriteViz, CairoMakie
 using Printf
 
 dim = 2
-L = [2.0, 2.0]
-N = [20, 20]
+L = (2.0, 2.0)
+N = (20, 20)
 R = 8
 
 npoints = prod(N)
@@ -70,7 +70,7 @@ end
 t = snapshot
 NQ = 10
 start = time()
-N_FE = 5N
+N_FE = 5 .* N
 dh_FE, ch, flux_cellvalues, density_cellvalues = begin
     FEM2D.setup_FEM(N_FE[1], N_FE[2], left, right, Quadrilateral, 
                     RefQuadrilateral)

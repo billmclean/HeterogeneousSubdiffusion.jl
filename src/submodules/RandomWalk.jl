@@ -358,9 +358,16 @@ function assign_points(p₀::Function, Nw::Int64, lat::Lattice{D}) where {D}
     cell_measure = prod(L ./ N)
     density = zeros(npoints)
     x = zeros(dim)
-    for k = 1:npoints
-        x .= point[:,k]
-        density[k] = p₀(x)
+    if dim == 1
+        for k = 1:npoints
+            x = point[1,k]
+            density[k] = p₀(x)
+        end
+    else
+        for k = 1:npoints
+            x .= point[:,k]
+            density[k] = p₀(x)
+        end
     end
     ∫p₀ = cell_measure * sum(density)
     scale_factor = Nw * cell_measure / ∫p₀
@@ -376,7 +383,7 @@ function assign_points(p₀::Function, Nw::Int64, lat::Lattice{D}) where {D}
     return initial_state, ∫p₀
 end
 
-function transit_probabilities(κⱼ::Vector{Function}, θ::VecF64, 
+function transit_probabilities(κⱼ, θ::VecF64, 
                                lat::Lattice{D}) where {D}
     (; L, N, point, neighbour) = lat
     h = L ./ N

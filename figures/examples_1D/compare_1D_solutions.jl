@@ -25,7 +25,7 @@ function compare_1D_solutions(N::Int64, point::VecF64, density::MatF64,
     end     
     legend()
     grid(true)
-    filename = "figure_6_$(figno)_P.pdf"
+    filename = "output/figure_6_$(figno)_P.pdf"
     println("Writing to ", filename)
     savefig(filename)
 
@@ -42,7 +42,7 @@ function compare_1D_solutions(N::Int64, point::VecF64, density::MatF64,
     ylabel(L"flux $j(x,t)$")
     legend()
     grid(true)
-    filename = "figure_6_$(figno)_J.pdf"
+    filename = "output/figure_6_$(figno)_J.pdf"
     println("Writing to ", filename)
     savefig(filename)
 end 

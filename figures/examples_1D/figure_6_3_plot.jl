@@ -21,5 +21,5 @@ axis((-0.05, 1.05, -0.05, 1.05))
 grid(true)
 xlabel(L"$x$")
 ylabel(L"$\alpha(x)$")
-savefig("figure3_alpha.pdf")
+savefig("output/figure_6_3_alpha.pdf")
 

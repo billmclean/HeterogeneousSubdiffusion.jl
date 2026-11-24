@@ -12,7 +12,7 @@ R = 8
 Nw = 1_000_000
 snapshot = [0.1, 1.0, 10.0]
 Δt = [0.05, 0.1, 0.5]
-lat = RW.Lattice([N], [L])
+lat = RW.Lattice((N,), (L,))
 println("$N lattice points and $Nw random walkers")
 nt = Threads.nthreads()
 println("$R realisations on $nt threads")

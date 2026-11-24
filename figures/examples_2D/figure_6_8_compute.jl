@@ -4,11 +4,12 @@ import JLD2: @save
 using Ferrite, FerriteGmsh
 using Printf
 
-if !isfile("output/circle_in_ellipse.msh")
+msh_filename = "output/circle_in_ellipse.msh"
+if !isfile(msh_filename)
     `bash geo2msh.sh`
 end
 
-grid = togrid("circle_in_ellipse.msh")
+grid = togrid(msh_filename)
 boundary = getfacetset(grid, "Gamma")
 
 α = Dict("Omega1" => 1.0, "Omega2" => 0.6)

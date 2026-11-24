@@ -10,10 +10,16 @@
 \newcommand{\vecspan}{\operatorname{span}}
 \newcommand{\len}{\operatorname{len}}
 \renewcommand{\div}{\operatorname{div}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
 \newcommand{\ud}{\mathrm{d}}
+\newcommand{\ue}{\mathrm{e}}
+\newcommand{\ui}{\mathrm{i}}
 \newcommand{\flux}{\bs{\mathsf{j}}}
+\newcommand{\scalarflux}{\mathsf{j}}
 \newcommand{\kappaj}{\bs{\kappa}_{\flux}}
 \newcommand{\kappap}{\kappa_p}
+\newcommand{\NQ}{N_{\mathrm{Q}}}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \title{A Mixed Finite Element Method\\
@@ -80,8 +86,8 @@ not equivalent to
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{A coupled system}
-\begin{frame}{A coupled system}
+\section{A reformulation}
+\begin{frame}{A reformulation}
 Consider
 \begin{equation}\label{eq: system}
 \begin{aligned}
@@ -142,7 +148,8 @@ W=L^2(\Omega)\quad\text{and}\quad
 \]
 Here,
 \[
-\bs{H}(\div;\Omega)=\{\,\bs{v}\in\bs{L}^2(\Omega):\div\bs{v}\in L^2(\Omega)\,\}.
+\bs{H}(\div;\Omega)=\{\,\bs{v}\in\bs{L}^2(\Omega):
+    \div\bs{v}\in L^2(\Omega)\,\}.
 \]
 \end{frame}
 
@@ -202,14 +209,16 @@ Thus, $\nabla\cdot\bs{v}\in L^2(\Omega)$ iff
 \quad\text{on $\Gamma$.}
 \]
 \end{frame}
-
-\begin{frame}{Triangular element $K$}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Finite elements}
+\begin{frame}{Finite elements}
 \begin{center}
 \begin{tikzpicture}[scale=2.0]
 \pgfmathsetmacro{\nl}{0.5};
 \coordinate (A1) at (1, 0);
 \coordinate (A2) at (0, 1);
 \coordinate (A3) at (-0.5, -0.25);
+\node at ($1/3*(A1) + 1/3*(A2) + 1/3*(A3)$) {$K$};
 \fill (A1) circle(0.5pt);
 \fill (A2) circle(0.5pt);
 \fill (A3) circle(0.5pt);
@@ -300,7 +309,8 @@ Element space.
 \end{frame}
 
 \begin{frame}{Global basis functions}
-Triangulation $\mathcal{T}_h=\{K\}$ of~$\Omega$.
+Triangulation $\mathcal{T}_h=\{K\}$ of~$\Omega$, with interior facets (edges)
+$\mathcal{F}_h=\{F\}$.
 \vfill
 \begin{center}
 \begin{tikzpicture}
@@ -320,10 +330,10 @@ Triangulation $\mathcal{T}_h=\{K\}$ of~$\Omega$.
 \end{tikzpicture}
 \end{center}
 \vfill
-For each interior facet (edge) $F$ define the basis
+For each $F\in\mathcal{F}_h$ define the basis
 function~$\bs{\phi}_F\in \RT_0(\mathcal{T}_h)$ by
 \[
-\bs{\phi}(\bs{x})=\begin{cases}
+\bs{\phi}_F(\bs{x})=\begin{cases}
     \bs{\phi}^{K^-}_i(\bs{x})&\text{for $\bs{x}\in K^-$,}\\
     -\bs{\phi}^{K^+}_j(\bs{x})&\text{for $\bs{x}\in K^+$,}\\
     \bs{0}&\text{otherwise.}
@@ -334,19 +344,543 @@ function~$\bs{\phi}_F\in \RT_0(\mathcal{T}_h)$ by
 \begin{frame}{Finite element spaces}
 Global Raviart--Thomas space
 \[
-\RT_0(\mathcal{T}_h)=\{\,\bs{v}\in H(\div;\Omega):
+\RT_0(\mathcal{T}_h)=\{\,\bs{v}\in\bs{H}(\div;\Omega):
     \text{$\bs{v}|_{K}\in\RT_0(K)$ for all $K\in\mathcal{T}_h$}\,\}.
 \]
 \vfill
-Define
+Subspaces
 \begin{align*}
-\bs{V}_h&=\{\,\bs{v}\in\RT_0(\mathcal{T}_h):
+\bs{V}_{\!h}&=\{\,\bs{v}\in\RT_0(\mathcal{T}_h):
     \text{$\bs{n}\cdot\bs{v}=0$ on $\partial\Omega$}\,\},\\
-W_h&=\{\,w:\text{$w|_K$ is constant for each $K\in\mathcal{T}_h$}\,\}.
+W_h&=\{\,w\in L^2(\Omega):
+    \text{$w|_K$ is constant for each $K\in\mathcal{T}_h$}\,\}.
 \end{align*}
+\vfill
+Bases
+\begin{align*}
+\bs{V}_{\!h}&=\vecspan\{\,\bs{\phi}_F:F\in\mathcal{F}_h\,\},\\
+\bs{W}_h&=\vecspan\{\,\psi_K:K\in\mathcal{T}_h\,\},
+\end{align*}
+where
+\[
+\psi_K(\bs{x})=\begin{cases}
+    1&\text{for $\bs{x}\in K$,}\\
+    0&\text{otherwise.}
+\end{cases}
+\]
+\end{frame}
 
+\begin{frame}{Degrees of freedom}
+Let $\bs{x}_K=\text{centroid of $K$}$ and observe
+\[
+\begin{aligned}
+\int_F\bs{n}_F\cdot\bs{\phi}_{F'}&=\delta_{FF'}&
+    &\text{for $F$, $F'\in\mathcal{F}_h$,}\\
+\psi_K(\bs{x}_{K'})&=\delta_{KK'}&&\text{for $K$, $K'\in\mathcal{T}_h$.}
+\end{aligned}
+\]
+\vfill
+Numerical solutions
+\[
+p_h:[0,\infty)\to W_h
+\quad\text{and}\quad
+\flux_h:(0,\infty)\to\bs{V}_{\!h}
+\]
+have the expansions
+\begin{align*}
+p_h(\bs{x},t)&=\sum_{K\in\mathcal{T}_h}P_K(t)\psi_K(\bs{x}),&
+    P_K(t)&=p_h(\bs{x}_K,t),\\
+\flux_h(\bs{x},t)&=\sum_{F\in\mathcal{F}_h}J_F(t)\bs{\phi}_F(\bs{x}),&
+    J_F(t)&=\int_{\bs{x}\in F}\bs{n}(\bs{x})\cdot\flux_h(\bs{x},t).
+\end{align*}
+\end{frame}
+
+\begin{frame}{Mixed finite element equations}
+Require
+\[
+\begin{aligned}
+\int_\Omega\kappaj\,\flux_h\cdot\bs{v}
+    -\int_\Omega\kappap\partial_t^{1-\alpha}p_h\,\nabla\cdot\bs{v}&=0
+&&\text{for all $\bs{v}\in\bs{V}_{\!h}$,}\\
+\int_\Omega\frac{\partial p_h}{\partial t}\,w
+    +\int_\Omega(\nabla\cdot\flux_h)\,w&=0
+&&\text{for all $w\in W_h$,}
+\end{aligned}
+\]
+with initial condition
+\[
+p_h(\bs{x},0)=p_{0h}(\bs{x})\quad\text{for $\bs{x}\in\Omega$,}
+\]
+where $p_0\approx p_{0h}\in W_h$, e.g.,
+\[
+p_{0h}(\bs{x})=\sum_{K\in\mathcal{T}_h}p_0(\bs{x}_K)\psi_K(\bs{x}).
+\]
+\end{frame}
+
+\begin{frame}{Matrix formulation}
+Finite element equations hold iff the vectors
+\begin{align*}
+\bs{J}(t)=[J_F(t)]_{F\in\mathcal{F}_h}
+\quad\text{and}\quad
+\bs{P}(t)=[P_K(t)]_{K\in\mathcal{T}_h}
+\end{align*}
+satisfy
+\begin{align*}
+\bs{M}\bs{J}(t)-\frac{d}{dt}\int_0^t\bs{B}(t-s)\bs{P}(s)\,\ud s&=\bs{0},\\
+\bs{C}\bs{J}(t)+\bs{D}\,\frac{d\bs{P}}{dt}&=\bs{0},
+\end{align*}
+for sparse matrices with entries
+\begin{align*}
+M_{FF'}&=\int_\Omega\kappaj\,\bs{\phi}_{F'}\cdot\bs{\phi}_F,&
+B_{FK}(t)&=\int_\Omega\kappap\,\frac{t^{\alpha-1}}{\Gamma(\alpha)}\,\psi_K
+    \nabla\cdot\bs{\phi}_F,\\
+C_{KF}&=\int_\Omega(\nabla\cdot\bs{\phi}_F)\psi_K,&
+D_{KK'}&=\int_\Omega\psi_{K'}\psi_K.
+\end{align*}
+\end{frame}
+
+\begin{frame}{Local conservation of mass}
+Recall
+\[
+\int_\Omega\frac{\partial p_h}{\partial t}\,w
+    +\int_\Omega(\nabla\cdot\flux_h)\,w=0\quad
+\text{for all $w\in W_h$.}
+\]
+Take $w=\psi_K$ to obtain
+\[
+\int_K\frac{\partial p_h}{\partial t}
+    +\int_K \nabla\cdot\flux_h=0.
+\]
+Thus,
+\[
+\frac{d}{dt}\int_Kp_h=-\int_K\nabla\cdot\flux_h
+    =\int_{\partial K}(\bs{-n})\cdot\flux_h,
+\]
+or in words,
+\[
+\text{rate of increase of mass in K}
+    =\text{net flux entering through $\partial K$}.
+\]
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Laplace transforms}
+\begin{frame}{Laplace transforms}
+Write
+\[
+\widehat{\bs{J}}(z)=\mathcal{L}_{t\to z}\{\bs{J}(t)\}
+    =\int_0^\infty\ue^{-zt}\bs{J}(t)\,\ud t
+\]
+then
+\begin{align*}
+\bs{M}\widehat{\bs{J}}(z)-z\widehat{\bs{B}}(z)\widehat{\bs{P}}(z)&=\bs{0},\\
+\bs{C}\widehat{\bs{J}}(z)+z\bs{D}\,\widehat{\bs{P}}(z)&=\bs{D}\bs{P}_0,
+\end{align*}
+where $\bs{P}_0=[p_{0h}(x_K)]_{K\in\mathcal{T}_h}$.  Eliminating
+\[
+z\widehat{\bs{P}}(z)=\bs{P}_0-\bs{D}^{-1}\bs{C}\widehat{\bs{J}}(z)
+\]
+yields the Schur complement
+\[
+\bigl(\bs{M}+\widehat{\bs{B}}(z)\bs{D}^{-1}\bs{C}\bigr)\widehat{\bs{J}}(z)
+    =\widehat{\bs{B}}(z)\bs{P}_0.
+\]
+\end{frame}
+
+\begin{frame}{Bromich integral}
+Inversion formula
+\[
+\bs{J}(t)=\frac{1}{2\pi\ui}\int_{\mathcal{C}}\ue^{zt}\widehat{\bs{J}}(z)\,\ud z
+\]
+if $\widehat{\bs{J}}(z)$ is analytic for~$z$ to the right of~$\mathcal{C}$.
+\vfill
+Suppose $\bigl(\bs{M}+\widehat{\bs{B}}\bs{D}^{-1}\bs{C}\bigr)^{-1}$
+exists and is suitably bounded for
+\[
+|arg(z)|\le\pi-\delta.
+\]
+Following L\'opez-Fernandez and Palencia (2004),
+choose $\mathcal{C}$ to be the left branch of the hyperbola
+\[
+\frac{(x-\mu)^2}{\mu^2\sin^2\beta}-\frac{y^2}{\mu^2\cos^2\beta}=1.
+\]
+Has asymptotes $y=\pm\cot\beta(x-\mu)$.
+\end{frame}
+
+\begin{frame}{Double exponential decay}
+Parametric representation of~$\mathcal{C}$:
+\[
+z(\xi)=\mu\bigl(1+\sin(\ui\xi-\beta)\bigr)\quad\text{for $-\infty<\xi<\infty$}
+\]
+gives
+\[
+\bs{J}(t)=\frac{1}{2\pi\ui}\int_{-\infty}^\infty\ue^{z(\xi)t}
+    \widehat{\bs{J}}\bigl(z(\xi)\bigr)z'(\xi)\,\ud\xi.
+\]
+\vfill
+Integrand decays rapidly because
+\[
+\Re z(\xi)t\approx-\tfrac12\mu t\ue^{|\xi|}\sin\beta
+\quad\text{for large $|\xi|$.}
+\]
+\end{frame}
+
+\begin{frame}{Equal-weight quadrature}
+\[
+\bs{J}(t)\approx\frac{1}{2\pi\ui}\sum_{n=-\NQ}^{\NQ}\ue^{z_nt}
+    \widehat{\bs{J}}(z_n)\, z_n'\,\Delta\xi
+\]
+where
+\[
+z_n=z(\xi_n),\qquad z_n'=z'(\xi_n),\qquad\xi_n=n\,\Delta\xi,\qquad
+\Delta\xi>0.
+\]
+\vfill
+Since $\bs{J}(t)$ is real-valued and $z(-\xi)=\overline{z(\xi)}$,
+\[
+\bs{J}(t)\approx\bs{J}_{\NQ}(t)=\frac{\Delta\xi}{\pi}\Im\biggl(
+    \tfrac12\ue^{z_0t}\widehat{\bs{J}}(z_0)\,z'_0
+    +\sum_{n=1}^{\NQ}\ue^{z_nt}\widehat{\bs{J}}(z_n)\,z'_n\biggr).
+\]
+\vfill
+Analogous formula for~$\bs{P}(t)$ in terms of $\widehat{\bs{P}}(z)$.
+\end{frame}
+
+\begin{frame}{Optimised parameter values}
+Weideman and Trefethen (2007) showed that the values
+\[
+\mu=4.4921\,\frac{\NQ}{t},\qquad\beta=1.1721,\qquad\Delta\xi=\frac{1.0818}{\NQ}
+\]
+minimise a bound for the quadrature error
+yielding convergence of order $(10.2)^{-\NQ}$ as~$\NQ\to\infty$.
+\begin{center}
+\includegraphics[scale=0.45]{../figures/section_5/figure_5_1-crop.pdf}
+\end{center}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Examples in 1D}
+\begin{frame}{Examples in 1D}
+Let $\Omega=(0,L)$.  Then $H(\div;\Omega)=H^1(\Omega)$ and $V_h$ is the usual
+space of continuous piecewise-linear functions with respect to a grid
+\[
+0=x_0<x_1<x_2<\cdots<x_{N_x}=L,
+\]
+and $\{\phi_k:1\le k\le N_x-1\,\}$ is the usual hat-function basis.
+\vfill
+Denote fully discrete finite element (FE) solutions by
+\begin{align*}
+p_{h,\NQ}(x,t)&=\sum_{k=1}^N P_k(t)\psi_k(x),\\
+\scalarflux_{h,\NQ}(x,t)&=\sum_{k=1}^{N-1}J_k(t)\phi_k(x).
+\end{align*}
+\end{frame}
+
+\begin{frame}{Convergence test}
+Take
+\[
+L=\pi,\quad\kappa_{\scalarflux}(x)\equiv1,\quad\kappap(x)\equiv0.1,\quad
+p_0(x)=1+\cos(x)
+\]
+with a constant fractional exponent~$\alpha=0.5$.
+\vfill
+Exact solution
+\begin{align*}
+p(x,t)=1+E_\alpha(-t^\alpha)\cos(x),\\
+\scalarflux(x,t)=t^{\alpha-1}E_{\alpha,\alpha}(-t^\alpha)\sin(x),
+\end{align*}
+where the Mittag--Leffler function is
+\[
+E_{\alpha,\beta}(y)=\sum_{n=0}^\infty\frac{y^n}{\Gamma(n\alpha+\beta)}
+\quad\text{with}\quad E_\alpha=E_{\alpha,1}.
+\]
+\end{frame}
+
+\begin{frame}{Errors as $N_x\to\infty$}
+At $t=1$, compute
+\[
+\begin{aligned}
+\epsilon_1&=\epsilon_1(N_x,\NQ,t)=\max_{1\le k\le
+N_x}|p_{h,\NQ}(x_{k-1/2},t)-p(x_{k-1/2},t)|,\\
+\epsilon_2&=\epsilon_2(N_x,\NQ,t)=\max_{0\le k\le
+N_x}|\,\mathsf{j}_{h,\NQ}(x_k,t)-\mathsf{j}(x_k,t)|.
+\end{aligned}
+\]
+\vfill
+\begin{center}
+\renewcommand{\arraystretch}{1.2}\
+\texttt{
+\begin{tabular}{rr|rr|rr}
+     &     &\multicolumn{2}{c|}{$\epsilon_1$}&
+\multicolumn{2}{c}{$\epsilon_2$}\\
+\hline
+$N_x$&$N_Q$&\textrm{Error}&\textrm{Rate}&\textrm{Error}&\textrm{Rate}\\
+\hline
+  20&   10&   5.60e-04&       &   1.04e-04&       \\
+  40&   10&   1.40e-04&  1.996&   2.60e-05&  1.999\\
+  80&   10&   3.51e-05&  1.999&   6.49e-06&  2.000\\
+ 160&   10&   8.78e-06&  2.000&   1.62e-06&  2.000\\
+ 320&   10&   2.19e-06&  2.000&   4.06e-07&  2.000
+\end{tabular}
+}
+\end{center}
+\end{frame}
+
+\begin{frame}{Errors as $\NQ\to\infty$}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}\
+\texttt{
+\begin{tabular}{rr|rr|rr}
+     &     &\multicolumn{2}{c|}{$\epsilon_1$}&
+\multicolumn{2}{c}{$\epsilon_2$}\\
+\hline
+$N_x$&$N_Q$&\textrm{Error}&\textrm{Rate}&\textrm{Error}&\textrm{Rate}\\
+\hline
+1280&    2&   2.16e-02&       &   5.03e-03&       \\
+1280&    3&   1.90e-03&  11.38&   7.87e-05&  63.89\\
+1280&    4&   1.87e-04&  10.15&   4.19e-05&   1.88\\
+1280&    5&   1.86e-05&  10.03&   7.40e-06&   5.66\\
+1280&    6&   1.98e-06&   9.43&   7.21e-07&  10.26\\
+1280&    7&   3.20e-07&   6.17&   1.76e-08&  40.95
+\end{tabular}
+}
+\end{center}
+\end{frame}
+
+\begin{frame}{Linear variation in $\alpha$}
+\begin{gather*}
+\alpha(x)=0.6 + 0.15 x,\quad\kappap(x)=0.1,\quad\kappa_{\scalarflux}(x)=1,\\
+N_x=15,\quad \NQ=10,\quad p_0(x)=\delta(x-\tfrac12).
+\end{gather*}
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_1_P.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_1_J.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}{Discontinuous $\alpha$}
+\[
+p_0(x)=1,\quad N_x=20,\quad \alpha(x)=\begin{cases}
+    0.6,&\text{$0<x<\tfrac12$,}\\
+    1.0,&\text{$\tfrac12<x<1$.}
+\end{cases}
+\]
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_2_P.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_2_J.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}{Smooth $\alpha$ with minimum at $x=1/2$}
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_3_alpha.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_3_P.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_3_J.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}{Discontinuous $\kappap$}
+\[
+\alpha(x)=0.6,\qquad
+\kappap(x)=\begin{cases}
+    0.1,&\text{for $0<x<\tfrac12$,}\\
+    0.5,&\text{for $\tfrac12<x<1$.}
+\end{cases}
+\]
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_4_P.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_4_J.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}{Discontinuous $\kappa_{\scalarflux}$}
+\[
+\alpha(x)=0.7,\quad\kappap(x)=0.1,\quad
+\kappaj(x)=\begin{cases}
+    5,&\text{for $0<x<\tfrac12$,}\\
+    1,&\text{for $\tfrac12<x<1$.}
+\end{cases}
+\]
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_5_P.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_5_J.pdf}
+\end{center}
+\end{frame}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Examples in 2D}
+\begin{frame}{Examples in 2D}
+To test convergence, let
+\[
+\Omega=(0,\pi)^2,\quad,\quad\kappaj(\bs{x})=\bs{I},\quad
+p_0(\bs{x})=1+\cos x_1\,\cos x_2.
+\]
+For constant~$\alpha=0.5$, exact solution is
+\begin{align*}
+p(\bs{x},t)&=1+E_\alpha(-2t^\alpha)\cos x_1\,\cos x_2,\\
+\flux(\bs{x},t)&=t^{\alpha-1}E_{\alpha,\alpha}(-2t^\alpha)\begin{bmatrix}
+    \sin x_1\cos x_2\\ \cos x_1\sin x_2\end{bmatrix}.
+\end{align*}
+Define $N_1\times N_2$ rectangular mesh on~$\Omega$.  Let
+\begin{align*}
+\mathcal{C}_h&=\{\text{element centroids}\},\\
+\mathcal{V}_h&=\{\text{element vertices}\}.
+\end{align*}
 
 \end{frame}
 
+\begin{frame}
+Orthoprojector
+\[
+\Pi_h:L^2(\Omega)\to\{\text{continuous piecewise bilinears}\},
+\]
+and let $\Pi_h$ act componentwise. At $t=1$, compute
+\begin{align*}
+\epsilon_1&=\epsilon_1(\bs{x},t)=\max_{\bs{x}\in\mathcal{C}_h}
+    \bigl|p_{h,\NQ}(\bs{x},t)-p(\bs{x},t)\bigr|,\\
+\epsilon_2&=\epsilon_2(\bs{x},t)=\max_{\bs{x}\in\mathcal{V}_h}
+    \bigl|\Pi_h\flux_{h,\NQ}(\bs{x},t)-\flux(\bs{x},t)\bigr|.
+\end{align*}
+Use $\NQ=10$.
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\texttt{
+\begin{tabular}{rrr|cc|cc}
+&&&\multicolumn{2}{c|}{$\epsilon_5$}&
+\multicolumn{2}{c}{$\epsilon_6$}\\ \hline
+$N_1$&$N_2$&\multicolumn{1}{c|}{\textrm{DoF}}&
+\textrm{error}&\textrm{rate}&
+\textrm{error}&\textrm{rate}\\
+\hline
+   20&    20&     1240&   4.51e-04&       &   4.02e-05&       \\
+   40&    40&     4880&   1.13e-04&  1.992&   1.01e-05&  1.991\\
+   80&    80&    19360&   2.84e-05&  1.998&   2.53e-06&  1.998\\
+  160&   160&    77120&   7.10e-06&  1.999&   6.33e-07&  1.999\\
+  320&   320&   307840&   1.78e-06&  2.000&   1.58e-07&  2.000\\
+\end{tabular}
+}
+\end{center}
+\vfill
+Implementation using Ferrite finite element library on a desktop PC.
+\vfill
+Runtime when $N_1=N_2=320$ was about 75 seconds.
+\end{frame}
+
+\begin{frame}{Smooth $\alpha$ with minimum at $\bs{x}=(0.6,1.4)$}
+Use
+\begin{gather*}
+\Omega=(0,2)^2,\quad\kappaj(\bs{x})=1,\quad\kappap(\bs{x})=0.2,\quad
+N_1=N_2=100,\\
+p_0(\bs{x})=\text{Gaussian centred at $(1.4,0.6)$}.
+\end{gather*}
+Monte Carlo simulation on coarser $20\times20$ lattice.
+\vfill
+\begin{center}
+\raisebox{-0.5\height}{%
+\includegraphics[scale=0.3]{../figures/examples_2D/output/figure_6_67_1.pdf}}
+\quad$t=0.0$
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\raisebox{-0.5\height}{%
+\includegraphics[scale=0.3]{../figures/examples_2D/output/figure_6_67_2.pdf}}
+\quad$t=0.1$
+\end{center}
+\vfill
+\begin{center}
+\raisebox{-0.5\height}{%
+\includegraphics[scale=0.3]{../figures/examples_2D/output/figure_6_67_3.pdf}}
+\quad$t=1.0$
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\raisebox{-0.5\height}{%
+\includegraphics[scale=0.3]{../figures/examples_2D/output/figure_6_67_4.pdf}}
+\quad$t=10$
+\end{center}
+\vfill
+\begin{center}
+\raisebox{-0.5\height}{%
+\includegraphics[scale=0.3]{../figures/examples_2D/output/figure_6_67_5.pdf}}
+\quad$t=100$
+\end{center}
+\end{frame}
+
+\begin{frame}{Discontinuous $\alpha$, triangular elements}
+\begin{gather*}
+\kappaj(\bs{x})=\bs{I},\quad\kappap(\bs{x})=0.25,\quad
+\alpha(\bs{x})=\begin{cases}
+    0.6,&\text{$\bs{x}\in D$,}\\
+    1.0,&\text{$\bs{x}\in\Omega\setminus D$,}
+\end{cases}\\
+p_0=\text{Gaussian centred at $(-1,0)$.}
+\end{gather*}
+\begin{center}
+\includegraphics[scale=0.3]{
+../figures/examples_2D/output/triangulation-crop.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}{$t=0$}
+\begin{center}
+\includegraphics[scale=0.3]{../figures/examples_2D/output/figure_6_8_1.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}{$t=0.1$}
+\begin{center}
+\includegraphics[scale=0.3]{../figures/examples_2D/output/figure_6_8_2.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}{$t=1.0$}
+\begin{center}
+\includegraphics[scale=0.3]{../figures/examples_2D/output/figure_6_8_3.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}{$t=10$}
+\begin{center}
+\includegraphics[scale=0.3]{../figures/examples_2D/output/figure_6_8_4.pdf}
+\end{center}
+\end{frame}
+
+\begin{frame}{$t=100$}
+\begin{center}
+\includegraphics[scale=0.3]{../figures/examples_2D/output/figure_6_8_5.pdf}
+\end{center}
+\end{frame}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \end{document}
