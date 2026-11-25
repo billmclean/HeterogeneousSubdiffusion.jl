@@ -24,7 +24,7 @@
 
 \title{A Mixed Finite Element Method\\
 for Heterogeneous Subdiffusion}
-\author{William McLean}
+\author{William McLean and Daniel Han}
 \date{\today}
 
 \begin{document}
@@ -96,7 +96,9 @@ Consider
 \frac{\partial p}{\partial t}+\nabla\cdot\flux&=0,
 \end{aligned}
 \end{equation}
-for $\bs{x}\in\Omega\subseteq\mathbb{R}^d$ and $0<t<\infty$.
+for $\bs{x}\in\Omega\subseteq\mathbb{R}^d$ and $0<t<\infty$.  Assume
+$\kappaj(\bs{x})\in\mathbb{R}^{d\times d}$ is positive-definite and
+$\kappap(\bs{x})>0$, uniformly in~$\bs{x}$.
 \vfill
 Classical Fickian diffusion
 \[
@@ -110,7 +112,7 @@ is the special case
 \end{frame}
 
 \begin{frame}{Initial-boundary value problem}
-For given $p_0$, require
+Given $p_0$, require
 \[
 \begin{aligned}
 p&=p_0(x)&&\text{for $x\in\Omega$ when $t=0$,}\\
@@ -120,7 +122,7 @@ p&=p_0(x)&&\text{for $x\in\Omega$ when $t=0$,}\\
 \vfill
 Integration by parts:
 \[
-\int_\Omega(\nabla w)\cdot\bs{v}=-\int_\Omega w\,\nabla\cdot v
+\int_\Omega(\nabla w)\cdot\bs{v}=-\int_\Omega w\,\nabla\cdot\bs{v}
 \quad\text{provided $\bs{n}\cdot\bs{v}=0$ on $\partial\Omega$.}
 \]
 \vfill
@@ -153,7 +155,7 @@ Here,
 \]
 \end{frame}
 
-\begin{frame}{Piecewise vector fields}
+\begin{frame}{Vector field defined piecewise}
 \[
 \bs{v}(\bs{x})=\begin{cases}
     \bs{v}_{\Omega_1}(\bs{x})&\text{$\bs{x}\in\Omega_1$,}\\
@@ -272,21 +274,21 @@ Thus, $\nabla\cdot\bs{v}\in L^2(\Omega)$ iff
 \end{center}
 \end{frame}
 
-\begin{frame}{Barycentric coordinates}
-Implicit definition for $\bs{x}=(x_1,x_2)\in\mathbb{R}^2$.
-\begin{align*}
-\bs{x}&=\lambda_1\bs{a}_1+\lambda_2\bs{a}_2+\lambda_3\bs{a}_3,\\
-1&=\lambda_1+\lambda_2+\lambda_3.
-\end{align*}
-Explicit representation.
-\[
-\lambda_j(\bs{x})=1-\frac{\bs{n}_j\cdot(\bs{x}-\bs{a}_j)}{h_j}.
-\]
-Gradient of $\lambda_j$.
-\[
-\nabla\lambda_j(\bs{x})=-\frac{\bs{n}_j}{h_j}.
-\]
-\end{frame}
+%\begin{frame}{Barycentric coordinates}
+%Implicit definition for $\bs{x}=(x_1,x_2)\in\mathbb{R}^2$.
+%\begin{align*}
+%\bs{x}&=\lambda_1\bs{a}_1+\lambda_2\bs{a}_2+\lambda_3\bs{a}_3,\\
+%1&=\lambda_1+\lambda_2+\lambda_3.
+%\end{align*}
+%Explicit representation.
+%\[
+%\lambda_j(\bs{x})=1-\frac{\bs{n}_j\cdot(\bs{x}-\bs{a}_j)}{h_j}.
+%\]
+%Gradient of $\lambda_j$.
+%\[
+%\nabla\lambda_j(\bs{x})=-\frac{\bs{n}_j}{h_j}.
+%\]
+%\end{frame}
 
 \begin{frame}{Lowest-order triangular Raviart--Thomas elements}
 Element basis vector field for~$K$.
@@ -314,7 +316,6 @@ $\mathcal{F}_h=\{F\}$.
 \vfill
 \begin{center}
 \begin{tikzpicture}
-%\draw[help lines] grid (8,3);
 \coordinate (A1) at (1,1);
 \coordinate (A2) at (4,0);
 \coordinate (A3) at (3,3);
@@ -330,8 +331,8 @@ $\mathcal{F}_h=\{F\}$.
 \end{tikzpicture}
 \end{center}
 \vfill
-For each $F\in\mathcal{F}_h$ define the basis
-function~$\bs{\phi}_F\in \RT_0(\mathcal{T}_h)$ by
+With each $F\in\mathcal{F}_h$ associate a vector field
+$\bs{\phi}_F:\Omega\to\mathbb{R}^2$ defined by
 \[
 \bs{\phi}_F(\bs{x})=\begin{cases}
     \bs{\phi}^{K^-}_i(\bs{x})&\text{for $\bs{x}\in K^-$,}\\
@@ -339,6 +340,76 @@ function~$\bs{\phi}_F\in \RT_0(\mathcal{T}_h)$ by
     \bs{0}&\text{otherwise.}
 \end{cases}
 \]
+\end{frame}
+
+\begin{frame}{Vector field $\bs{\phi}_F$ for triangles and rectangles}
+\begin{center}
+\begin{tikzpicture}
+%\draw[help lines] grid (8,3);
+\pgfmathsetmacro{\scl}{0.5};
+\coordinate (A1) at (1,1);
+\coordinate (A2) at (4,0);
+\coordinate (A3) at (3,3);
+\coordinate (A4) at (7,2);
+\draw[fill,blue!20] (A1) -- (A2) -- (A3);
+\draw[fill,blue!20] (A4) -- (A3) -- (A2);
+\draw[thick] (A2) -- (A1) -- (A3);
+\draw[thick] (A2) -- (A4) -- (A3);
+\draw[thick,blue] (A2) -- (A3);
+%\node[left] at (A1) {$\bs{a}^{K^-}_i$};
+%\node[right] at (A4) {$\bs{a}^{K^+}_j$};
+\coordinate (P1) at ($2/3*(A1) + 1/6*(A2) + 1/6*(A3)$);
+\coordinate (D1) at ($(P1) - (A1)$);
+\draw[->,red] (P1) -- ($(P1) + \scl*(D1)$);
+\coordinate (P2) at ($1/3*(A1) + 1/2*(A2) + 1/6*(A3)$);
+\coordinate (D2) at ($(P2) - (A1)$);
+\draw[->,red] (P2) -- ($(P2) + \scl*(D2)$);
+\coordinate (P3) at ($1/3*(A1) + 1/6*(A2) + 1/2*(A3)$);
+\coordinate (D3) at ($(P3) - (A1)$);
+\draw[->,red] (P3) -- ($(P3) + \scl*(D3)$);
+\coordinate (P4) at ($2/3*(A4) + 1/6*(A3) + 1/6*(A2)$);
+\coordinate (D4) at ($(A4) - (P4)$);
+\draw[->,red] (P4) -- ($(P4) + \scl*(D4)$);
+\coordinate (P5) at ($1/3*(A4) + 1/6*(A3) + 1/2*(A2)$);
+\coordinate (D5) at ($(A4) - (P5)$);
+\draw[->,red] (P5) -- ($(P5) + \scl*(D5)$);
+\coordinate (P6) at ($1/3*(A4) + 1/2*(A3) + 1/6*(A2)$);
+\coordinate (D6) at ($(A4) - (P6)$);
+\draw[->,red] (P6) -- ($(P6) + \scl*(D6)$);
+\coordinate (P7) at ($1/6*(A1) + 1/2*(A3) + 1/3*(A2)$);
+\coordinate (D7) at ($(P7) - (A1)$);
+\draw[->,red] (P7) -- ($(P7) + \scl*(D7)$);
+\coordinate (P8) at ($1/6*(A1) + 1/3*(A3) + 1/2*(A2)$);
+\coordinate (D8) at ($(P8) - (A1)$);
+\draw[->,red] (P8) -- ($(P8) + \scl*(D8)$);
+\coordinate (P9) at ($1/6*(A4) + 5/12*(A3) + 5/12*(A2)$);
+\coordinate (D9) at ($(A4) - (P9)$);
+\draw[->,red] (P9) -- ($(P9) + \scl*(D9)$);
+\end{tikzpicture}
+\vfill
+\begin{tikzpicture}
+%\draw[help lines] grid (8,4);
+\coordinate (A1) at (1,1);
+\coordinate (A2) at (4,1);
+\coordinate (A3) at (4,3);
+\coordinate (A4) at (1,3);
+\coordinate (A5) at (7,1);
+\coordinate (A6) at (7,3);
+\draw[fill,blue!20] (A1) -- (A5) -- (A6) -- (A4) -- (A1);
+\draw[thick] (A1) -- (A5) -- (A6) -- (A4) -- (A1);
+\draw[thick,blue] (A2) -- (A3);
+\draw[->,red] (1.5,2) -- +(0.25,0);
+\draw[->,red] (2.5,1.5) -- +(0.75,0);
+\draw[->,red] (2.5,2.5) -- +(0.75,0);
+\draw[->,red] (3.5,2) -- +(1.25,0);
+\draw[->,red] (4.5,2.5) -- +(1.25,0);
+\draw[->,red] (4.5,1.5) -- +(1.25,0);
+\draw[->,red] (5.5,2) -- +(0.75,0);
+\draw[->,red] (6.5,1.5) -- +(0.25,0);
+\draw[->,red] (6.5,2.5) -- +(0.25,0);
+\end{tikzpicture}
+\end{center}
+
 \end{frame}
 
 \begin{frame}{Finite element spaces}
@@ -471,49 +542,54 @@ Write
     =\int_0^\infty\ue^{-zt}\bs{J}(t)\,\ud t
 \]
 then
-\begin{align*}
-\bs{M}\widehat{\bs{J}}(z)-z\widehat{\bs{B}}(z)\widehat{\bs{P}}(z)&=\bs{0},\\
+\begin{align}
+\bs{M}\widehat{\bs{J}}(z)-z\widehat{\bs{B}}(z)\widehat{\bs{P}}(z)&=\bs{0},
+\label{eq: J hat}\\
 \bs{C}\widehat{\bs{J}}(z)+z\bs{D}\,\widehat{\bs{P}}(z)&=\bs{D}\bs{P}_0,
-\end{align*}
-where $\bs{P}_0=[p_{0h}(x_K)]_{K\in\mathcal{T}_h}$.  Eliminating
+\label{eq: P hat}
+\end{align}
+where $\bs{P}_0=[p_{0h}(x_K)]_{K\in\mathcal{T}_h}$.  Rearranging
+\eqref{eq: P hat} gives
 \[
-z\widehat{\bs{P}}(z)=\bs{P}_0-\bs{D}^{-1}\bs{C}\widehat{\bs{J}}(z)
+z\widehat{\bs{P}}(z)=\bs{P}_0-\bs{D}^{-1}\bs{C}\widehat{\bs{J}}(z).
 \]
+Eliminating $z\widehat{\bs{P}}(z)$ in~\eqref{eq: J hat}
 yields the Schur complement
 \[
 \bigl(\bs{M}+\widehat{\bs{B}}(z)\bs{D}^{-1}\bs{C}\bigr)\widehat{\bs{J}}(z)
-    =\widehat{\bs{B}}(z)\bs{P}_0.
+    =\widehat{\bs{B}}(z)\bs{P}_0
 \]
+with $\bs{D}$ diagonal.
 \end{frame}
 
 \begin{frame}{Bromich integral}
-Inversion formula
+Laplace inversion formula
 \[
 \bs{J}(t)=\frac{1}{2\pi\ui}\int_{\mathcal{C}}\ue^{zt}\widehat{\bs{J}}(z)\,\ud z
 \]
 if $\widehat{\bs{J}}(z)$ is analytic for~$z$ to the right of~$\mathcal{C}$.
 \vfill
-Suppose $\bigl(\bs{M}+\widehat{\bs{B}}\bs{D}^{-1}\bs{C}\bigr)^{-1}$
+Suppose $\bigl(\bs{M}+\widehat{\bs{B}}(z)\bs{D}^{-1}\bs{C}\bigr)^{-1}$
 exists and is suitably bounded for
 \[
-|arg(z)|\le\pi-\delta.
+|\arg(z)|\le\pi-\delta.
 \]
 Following L\'opez-Fernandez and Palencia (2004),
 choose $\mathcal{C}$ to be the left branch of the hyperbola
 \[
-\frac{(x-\mu)^2}{\mu^2\sin^2\beta}-\frac{y^2}{\mu^2\cos^2\beta}=1.
+\frac{(x-\mu)^2}{\mu^2\sin^2\beta}-\frac{y^2}{\mu^2\cos^2\beta}=1
 \]
-Has asymptotes $y=\pm\cot\beta(x-\mu)$.
+with asymptotes $y=\pm\cot\beta(x-\mu)$.
 \end{frame}
 
-\begin{frame}{Double exponential decay}
+\begin{frame}{Double exponential decay of the integrand}
 Parametric representation of~$\mathcal{C}$:
 \[
 z(\xi)=\mu\bigl(1+\sin(\ui\xi-\beta)\bigr)\quad\text{for $-\infty<\xi<\infty$}
 \]
 gives
 \[
-\bs{J}(t)=\frac{1}{2\pi\ui}\int_{-\infty}^\infty\ue^{z(\xi)t}
+\bs{J}(t)=\frac{1}{2\pi\ui}\int_{-\infty}^\infty\alert{\ue^{z(\xi)t}}
     \widehat{\bs{J}}\bigl(z(\xi)\bigr)z'(\xi)\,\ud\xi.
 \]
 \vfill
@@ -550,8 +626,8 @@ Weideman and Trefethen (2007) showed that the values
 \[
 \mu=4.4921\,\frac{\NQ}{t},\qquad\beta=1.1721,\qquad\Delta\xi=\frac{1.0818}{\NQ}
 \]
-minimise a bound for the quadrature error
-yielding convergence of order $(10.2)^{-\NQ}$ as~$\NQ\to\infty$.
+minimise a bound for the quadrature error, yielding convergence of order
+$(10.2)^{-\NQ}$ as~$\NQ\to\infty$.
 \begin{center}
 \includegraphics[scale=0.45]{../figures/section_5/figure_5_1-crop.pdf}
 \end{center}
