@@ -301,6 +301,9 @@ Divergence:
 \]
 Normalisation:
 \[
+\bs{n}_j\cdot\bs{\phi}_i=\frac{\delta_{ij}}{\len(F_j)}
+\]
+\[
 \int_{F_j}\bs{\phi}_i\cdot\bs{n}_j=\text{flux of $\bs{\phi}_i$ through $F_j$}
     =\delta_{ij}.
 \]
@@ -312,7 +315,7 @@ Element space.
 
 \begin{frame}{Global basis functions}
 Triangulation $\mathcal{T}_h=\{K\}$ of~$\Omega$, with interior facets (edges)
-$\mathcal{F}_h=\{F\}$.
+$\mathcal{F}_h=\{F\}$.  Orient $F$ to define $K^\pm=K^\pm_F$.
 \vfill
 \begin{center}
 \begin{tikzpicture}
@@ -387,6 +390,8 @@ $\bs{\phi}_F:\Omega\to\mathbb{R}^2$ defined by
 \draw[->,red] (P9) -- ($(P9) + \scl*(D9)$);
 \end{tikzpicture}
 \vfill
+Normal component $\bs{n}_F\cdot\bs{\phi}_F$ is continuous across $F$.
+\vfill
 \begin{tikzpicture}
 %\draw[help lines] grid (8,4);
 \coordinate (A1) at (1,1);
@@ -409,7 +414,6 @@ $\bs{\phi}_F:\Omega\to\mathbb{R}^2$ defined by
 \draw[->,red] (6.5,2.5) -- +(0.25,0);
 \end{tikzpicture}
 \end{center}
-
 \end{frame}
 
 \begin{frame}{Finite element spaces}
@@ -486,6 +490,8 @@ where $p_0\approx p_{0h}\in W_h$, e.g.,
 \[
 p_{0h}(\bs{x})=\sum_{K\in\mathcal{T}_h}p_0(\bs{x}_K)\psi_K(\bs{x}).
 \]
+\vfill
+Thom\'ee and Johnson (1981) studied a similar scheme for parabolic PDEs.
 \end{frame}
 
 \begin{frame}{Matrix formulation}
@@ -562,6 +568,30 @@ yields the Schur complement
 with $\bs{D}$ diagonal.
 \end{frame}
 
+\begin{frame}{Evaluation of $\widehat{\bs{B}}(z)$}
+Recall
+\[
+B_{FK}(t)=\int_\Omega\kappap\,\frac{t^{\alpha-1}}{\Gamma(\alpha)}\,\psi_K
+    \nabla\cdot\bs{\phi}_F.
+\]
+Since
+\[
+\mathcal{L}_{t\to z}\biggl\{\frac{t^{\alpha-1}}{\Gamma(\alpha)}\biggr\}
+    =z^{-\alpha}
+\]
+we have
+\[
+\widehat B_{FK}(z)=\int_\Omega\kappap z^{-\alpha}\,\psi_K
+    \nabla\cdot\bs{\phi}_F
+    =\int_K\kappap z^{-\alpha}\nabla\cdot\bs{\phi}_F.
+\]
+Non-zero cases are $K=K^\pm_F$.  If $\kappap$ and $\alpha$ are constant
+on~$K^\pm$, then
+\[
+\widehat B_{FK^\pm}(z)=\mp\kappap z^{-\alpha}.
+\]
+\end{frame}
+
 \begin{frame}{Bromich integral}
 Laplace inversion formula
 \[
@@ -594,6 +624,10 @@ gives
 \]
 \vfill
 Integrand decays rapidly because
+\[
+z(\xi)=\mu(1-\cosh\xi\sin\beta+\ui\sinh\xi\cos\beta)
+\]
+and so
 \[
 \Re z(\xi)t\approx-\tfrac12\mu t\ue^{|\xi|}\sin\beta
 \quad\text{for large $|\xi|$.}
@@ -792,15 +826,17 @@ p_0(x)=1,\quad N_x=20,\quad \alpha(x)=\begin{cases}
 \end{frame}
 
 \begin{frame}{Discontinuous $\kappa_{\scalarflux}$}
-\[
-\alpha(x)=0.7,\quad\kappap(x)=0.1,\quad
+\begin{gather*}
+\alpha(x)=0.7,\quad\kappap(x)=0.1,\\
+p_0(x)=\frac{2}{1+20(x-\tfrac14)^2},\quad
 \kappaj(x)=\begin{cases}
     5,&\text{for $0<x<\tfrac12$,}\\
     1,&\text{for $\tfrac12<x<1$.}
 \end{cases}
-\]
+\end{gather*}
 \begin{center}
-\includegraphics[scale=0.5]{../figures/examples_1D/output/figure_6_5_P.pdf}
+\includegraphics[scale=0.5]{%
+../figures/examples_1D/output/figure_6_5_P-crop.pdf}
 \end{center}
 \end{frame}
 
@@ -865,9 +901,9 @@ $N_1$&$N_2$&\multicolumn{1}{c|}{\textrm{DoF}}&
 }
 \end{center}
 \vfill
-Implementation using Ferrite finite element library on a desktop PC.
+Implementation using Ferrite finite element library.
 \vfill
-Runtime when $N_1=N_2=320$ was about 75 seconds.
+Runtime when $N_1=N_2=320$ was about 75 seconds on a desktop PC.
 \end{frame}
 
 \begin{frame}{Smooth $\alpha$ with minimum at $\bs{x}=(0.6,1.4)$}

@@ -5,7 +5,7 @@ import JLD2: @save
 import Printf: @printf
 
 dim = 1
-N = 20
+N = 15
 L = 1.0
 R = 8
 walkers_per_lattice_point = 50_000
