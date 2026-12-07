@@ -1,4 +1,5 @@
 using JLD2
+import HeterogeneousSubdiffusion: dimple
 
 include("compare_1D_solutions.jl")
 

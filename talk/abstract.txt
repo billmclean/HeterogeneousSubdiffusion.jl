@@ -1,0 +1,31 @@
+	A mixed finite element method for heterogeneous subdiffusion
+
+		Bill McLean
+
+The fractional diffusion equation arises as a deterministic limit of a
+continuous-time random walk.  A fractional-order time derivative arises
+because the waiting-time probability distribution is a power law whose 
+decay rate is governed by a characteristic exponent with a value between 
+0 and 1.  Recent works by (Daniel) Han and others have demonstrated a 
+curious aggregation effect if this exponent varies in space, such as 
+occurs due to material heterogeneity.  Solutions have been computed 
+using Monte Carlo simulations but more efficient and accurate PDE solvers 
+are needed to tackle 2D and 3D problems.  
+
+By introducing the flux as a second dependent variable alongside the density, 
+ones arrives at a weak formulation that leads to a mixed finite element 
+scheme.  We approximate the flux using lowest-order Raviart-Thomas elements,
+ and the density by using lowest-order discontinuous Langrange elements 
+(i.e., piecewise constants).  This scheme is a natural generalisation of a 
+mixed method for classical parabolic PDEs studied by Johnson and Thomee in 1981.
+In our fractional case, the spatial discretisation yields a (stiff) system
+of integrodifferential equations which, under Laplace transformation, 
+becomes a large, sparse linear system with generally complex coefficients.
+By solving this system we can compute the Laplace transforms of the 
+discretised flux and density at points is the complex plane.  The
+Laplace inversion formula is then approximated using a contour integration 
+and quadrature technique.
+
+The talk will present several 1D and 2D solutions that showcase the
+effectiveness of the above numerical method and illustrate the unusual 
+physics of heterogeneous subdiffusion.
